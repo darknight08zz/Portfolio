@@ -1,8 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { animate, createScope, onScroll, stagger } from 'animejs';
 import { useReveal } from '@/hooks/useReveal';
+import { prefersReducedMotion } from '@/lib/lenis';
 import { Badge } from '@/components/ui/badge';
 import { 
   GitBranch, 
@@ -23,6 +25,37 @@ interface TechItem {
   name: string;
   icon: React.ReactNode;
 }
+
+const docLinks: Record<string, string> = {
+  DSA: 'https://cp-algorithms.com/',
+  OOP: 'https://docs.oracle.com/javase/tutorial/java/concepts/',
+  'Problem Solving': 'https://leetcode.com/explore/',
+  'Git/GitHub': 'https://git-scm.com/doc',
+  Testing: 'https://testing-library.com/docs/',
+  React: 'https://react.dev/learn',
+  'Next.js': 'https://nextjs.org/docs',
+  TypeScript: 'https://www.typescriptlang.org/docs/',
+  JavaScript: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript',
+  HTML: 'https://developer.mozilla.org/en-US/docs/Web/HTML',
+  CSS: 'https://developer.mozilla.org/en-US/docs/Web/CSS',
+  'Tailwind CSS': 'https://tailwindcss.com/docs',
+  'Framer Motion': 'https://motion.dev/docs/react',
+  'Node.js': 'https://nodejs.org/en/learn',
+  FastAPI: 'https://fastapi.tiangolo.com/learn/',
+  'REST APIs': 'https://developer.mozilla.org/en-US/docs/Glossary/REST',
+  PostgreSQL: 'https://www.postgresql.org/docs/',
+  MongoDB: 'https://www.mongodb.com/docs/',
+  MySQL: 'https://dev.mysql.com/doc/',
+  SQLite: 'https://www.sqlite.org/docs.html',
+  Supabase: 'https://supabase.com/docs',
+  Java: 'https://dev.java/learn/',
+  'C++': 'https://en.cppreference.com/w/',
+  Python: 'https://docs.python.org/3/',
+  Docker: 'https://docs.docker.com/',
+  Vite: 'https://vite.dev/guide/',
+  Vercel: 'https://vercel.com/docs',
+  Postman: 'https://learning.postman.com/docs/',
+};
 
 const skillTiers: { number: string; title: string; items: TechItem[] }[] = [
   {
@@ -247,6 +280,30 @@ const skillTiers: { number: string; title: string; items: TechItem[] }[] = [
 
 export function Skills() {
   const { ref, inView } = useReveal();
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const reduce = prefersReducedMotion();
+
+    const scope = createScope({ root: grid }).add(() => {
+      animate('.skill-tier-card', {
+        y: reduce ? [6, 0] : [18, 0],
+        opacity: [0.25, 1],
+        ease: 'linear',
+        delay: stagger(35),
+        autoplay: onScroll({
+          target: grid,
+          enter: 'bottom top',
+          leave: 'center center',
+          sync: 0.25,
+        }),
+      });
+    });
+
+    return () => scope.revert();
+  }, []);
 
   return (
     <div ref={ref} id="skills" className="h-full flex flex-col justify-between">
@@ -257,9 +314,9 @@ export function Skills() {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           className="flex items-center gap-2.5 mb-3"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-grayscale-teal)]" />
-          <span className="font-mono text-xs text-[var(--accent-grayscale-teal)] tracking-[0.2em] uppercase font-semibold">
-            EXPERTISE &amp; TECH STACK
+          <span className="w-2 h-2 rounded-full bg-[var(--accent-primary)] shrink-0" />
+          <span className="font-mono text-[11px] text-[var(--text-highlight)] tracking-[0.16em] uppercase font-semibold">
+            Full Stack &amp; Tooling Breakdown
           </span>
         </motion.div>
 
@@ -269,19 +326,17 @@ export function Skills() {
           transition={{ delay: 0.1 }}
           className="text-heading text-[var(--text-highlight)] font-[800] leading-tight mb-6 tracking-tight"
         >
-          Technologies I work with.
+          Core stack &amp;{' '}
+          <span className="font-serif italic font-normal">engineering tools.</span>
         </motion.h2>
       </div>
 
       {/* 5 Grouped Rows: Core Engineering, Frontend, Backend & APIs, Data, Languages & Tools */}
-      <div className="space-y-3 my-auto">
-        {skillTiers.map((tier, idx) => (
-          <motion.div
+      <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 gap-3 my-auto">
+        {skillTiers.map((tier) => (
+          <div
             key={tier.title}
-            initial={{ opacity: 0, y: 14 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: idx * 0.07 + 0.12 }}
-            className="flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-3 p-3.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)] transition-all duration-200"
+            className="skill-tier-card flex flex-col gap-3 p-4 rounded-[2px] bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)] transition-colors duration-200"
           >
             {/* Category Pill Tag */}
             <div className="w-full sm:w-36 shrink-0 pt-1">
@@ -291,24 +346,42 @@ export function Skills() {
               </span>
             </div>
 
-            {/* Tech Item Pills in Row (shadcn Badge) */}
+            {/* Tech Item Pills in Row (clickable official docs) */}
             <div className="flex flex-wrap items-center gap-1.5">
-              {tier.items.map((item) => (
-                <Badge
-                  key={item.name}
-                  variant="tag"
-                  className="gap-1.5 py-1 px-3 bg-[var(--bg-secondary)] hover:bg-[var(--bg-elevated)]"
-                >
-                  <span className="shrink-0 flex items-center justify-center">
-                    {item.icon}
-                  </span>
-                  <span className="text-xs font-body font-medium text-[var(--text-primary)]">
-                    {item.name}
-                  </span>
-                </Badge>
-              ))}
+              {tier.items.map((item) => {
+                const href = docLinks[item.name];
+                const pill = (
+                  <Badge
+                    variant="tag"
+                    className="gap-1.5 py-1 px-3 bg-[var(--bg-secondary)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-primary)] transition-colors"
+                  >
+                    <span className="shrink-0 flex items-center justify-center">
+                      {item.icon}
+                    </span>
+                    <span className="text-xs font-body font-medium text-[var(--text-primary)]">
+                      {item.name}
+                    </span>
+                  </Badge>
+                );
+
+                return href ? (
+                  <a
+                    key={item.name}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`Open ${item.name} documentation`}
+                    data-cursor-label="Docs"
+                    className="inline-flex rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                  >
+                    {pill}
+                  </a>
+                ) : (
+                  <React.Fragment key={item.name}>{pill}</React.Fragment>
+                );
+              })}
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>

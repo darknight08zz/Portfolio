@@ -11,31 +11,11 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['var(--font-display)', 'Space Grotesk', 'sans-serif'],
+        display: ['var(--font-display)', '"Bricolage Grotesque"', 'sans-serif'],
+        serif: ['var(--font-serif)', '"Instrument Serif"', 'Georgia', 'serif'],
         body: ['var(--font-body)', 'Inter', 'sans-serif'],
-        mono: ['var(--font-mono)', 'JetBrains Mono', 'monospace'],
+        mono: ['var(--font-mono)', '"IBM Plex Mono"', 'monospace'],
         bebas: ['var(--font-bebas)', '"Bebas Neue"', 'sans-serif'],
-      },
-      colors: {
-        accent: {
-          primary: '#C5A574',    // muted warm gold
-          secondary: '#D7B98A',  // muted champagne
-          tertiary: '#B89568',   // restrained bronze
-          cyan: '#9EA7AA',       // restrained slate
-          warm: '#D7B98A',
-        },
-        dark: {
-          primary: '#0B0D0E',    // near-black charcoal
-          secondary: '#111416',  // graphite
-          card: '#181A1B',       // elevated charcoal
-          elevated: '#232526',   // warm graphite
-        },
-        light: {
-          primary: '#F5F1E9',    // warm ivory
-          secondary: '#ECE7DE',  // soft stone
-          card: '#FFFFFF',       // crisp white
-          elevated: '#DED8CF',   // warm light gray
-        },
       },
       animation: {
         'fade-up': 'fadeUp 0.6s ease forwards',

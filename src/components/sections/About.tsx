@@ -1,152 +1,269 @@
 'use client';
 
-import React from 'react';
-import { motion } from 'framer-motion';
-import { ArrowRight, Terminal, Award, BookOpen, Activity } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  animate,
+  createAnimatable,
+  createScope,
+  createTimeline,
+  cubicBezier,
+  stagger,
+} from 'animejs';
 import { useReveal } from '@/hooks/useReveal';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { hasFinePointer, prefersReducedMotion } from '@/lib/lenis';
+
+const arsenalSummary = [
+  { label: 'Frontend', stack: 'React, Next.js, TypeScript' },
+  { label: 'Backend', stack: 'Node.js, FastAPI, REST APIs' },
+  { label: 'Systems', stack: 'Docker, PostgreSQL, MongoDB' },
+];
+
+const journeySummary = [
+  '2026 — PixScript Technologies · Software Engineering Intern',
+  '2024–Now — Independent · Freelance Frontend Developer',
+  '2023–27 — B.Tech CSE, XIM University (IEEE CS Treasurer)',
+];
 
 export function About() {
   const { ref, inView } = useReveal();
+  const scopeRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [counts, setCounts] = useState({ cgpa: '9.16', lc: 900, streak: 800 });
+
+  useEffect(() => {
+    const root = scopeRef.current;
+    if (!root || !inView) return;
+
+    const reduce = prefersReducedMotion();
+    const finePointer = hasFinePointer();
+
+    const scope = createScope({ root }).add(() => {
+      const easeOut = cubicBezier(0.16, 1, 0.3, 1);
+
+      const tl = createTimeline({
+        defaults: { ease: easeOut },
+      });
+
+      tl.add('.about-portrait-curtain', {
+        clipPath: reduce
+          ? ['inset(0% 0 0 0)', 'inset(0% 0 0 0)']
+          : ['inset(16% 0 0 0)', 'inset(0% 0 0 0)'],
+        opacity: [0, 1],
+        duration: reduce ? 260 : 580,
+      })
+        .add(
+          '.about-rule-row',
+          {
+            x: reduce ? [0, 0] : [-10, 0],
+            opacity: [0, 1],
+            duration: reduce ? 220 : 380,
+            delay: stagger(reduce ? 20 : 45),
+          },
+          '-=240'
+        )
+        .add(
+          '.about-headline-reveal',
+          {
+            y: reduce ? [4, 0] : [16, 0],
+            opacity: [0, 1],
+            duration: reduce ? 240 : 520,
+          },
+          '-=260'
+        )
+        .add(
+          '.about-ledger-row',
+          {
+            y: reduce ? [0, 0] : [10, 0],
+            opacity: [0, 1],
+            duration: reduce ? 220 : 360,
+            delay: stagger(reduce ? 20 : 40),
+          },
+          '-=240'
+        );
+
+      // Count-up telemetry numbers smoothly
+      const tracker = { cgpa: 0, lc: 0, streak: 0 };
+      animate(tracker, {
+        cgpa: 9.16,
+        lc: 900,
+        streak: 800,
+        duration: reduce ? 450 : 850,
+        ease: easeOut,
+        onUpdate: () => {
+          setCounts({
+            cgpa: tracker.cgpa.toFixed(2),
+            lc: Math.round(tracker.lc),
+            streak: Math.round(tracker.streak),
+          });
+        },
+      });
+
+      if (finePointer && frameRef.current) {
+        const frameEl = frameRef.current;
+        const imgEl = frameEl.querySelector('.about-portrait-img') as HTMLElement | null;
+        if (imgEl) {
+          const imgAnim = createAnimatable(imgEl, {
+            x: 260,
+            y: 260,
+            scale: 260,
+            ease: 'out(3)',
+          });
+
+          const onMove = (e: PointerEvent) => {
+            const r = frameEl.getBoundingClientRect();
+            const nx = (e.clientX - r.left) / r.width - 0.5;
+            const ny = (e.clientY - r.top) / r.height - 0.5;
+            imgAnim.x(nx * 8);
+            imgAnim.y(ny * 8);
+            imgAnim.scale(1.03);
+          };
+
+          const onLeave = () => {
+            imgAnim.x(0);
+            imgAnim.y(0);
+            imgAnim.scale(1);
+          };
+
+          frameEl.addEventListener('pointermove', onMove);
+          frameEl.addEventListener('pointerleave', onLeave);
+          return () => {
+            frameEl.removeEventListener('pointermove', onMove);
+            frameEl.removeEventListener('pointerleave', onLeave);
+          };
+        }
+      }
+    });
+
+    return () => scope.revert();
+  }, [inView]);
+
+  const telemetryRows = [
+    "XIM UNIVERSITY '27",
+    `${counts.cgpa} CGPA — MERIT`,
+    `${counts.lc}+ LEETCODE SOLVED`,
+    `${counts.streak}+ DAYS STREAK`,
+  ];
 
   return (
-    <div ref={ref} id="about" className="h-full flex flex-col justify-between">
-      {/* Top Header & Copy */}
-      <div>
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          className="flex items-center gap-2 mb-3"
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-grayscale-teal)]" />
-          <span className="font-mono text-xs text-[var(--accent-grayscale-teal)] tracking-[0.2em] uppercase font-semibold">
-            ABOUT ME
+    <div
+      ref={(el) => {
+        (ref as React.MutableRefObject<HTMLDivElement | null>).current = el;
+        scopeRef.current = el;
+      }}
+      className="w-full"
+    >
+      {/* Top Editorial Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-10 border-b border-[var(--border-subtle)]">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)] shrink-0" />
+          <span className="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--text-highlight)] font-semibold">
+            Profile — Background
           </span>
-        </motion.div>
-
-        <motion.h2
-          initial={{ opacity: 0, y: 14 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ delay: 0.1 }}
-          className="text-heading text-[var(--text-highlight)] font-[800] leading-tight mb-4 tracking-tight"
-        >
-          Crafting digital products with <br />
-          <span className="text-[var(--text-secondary)]">precision, scale &amp; purpose.</span>
-        </motion.h2>
-
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ delay: 0.2 }}
-          className="font-body font-[300] text-sm md:text-base text-[var(--text-secondary)] leading-relaxed mb-6 max-w-xl"
-        >
-          I bridge deep algorithmic discipline with modern frontend craftsmanship. From architecting distributed systems and real-time monitoring tools to polishing fluid interfaces with React and TypeScript, I build software designed to perform reliably at scale while feeling effortlessly intuitive.
-        </motion.p>
-
-        {/* Action Button */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ delay: 0.3 }}
-          className="mb-8"
-        >
-          <Button asChild variant="pillOutline" size="pill" className="gap-2 font-mono text-[11px] tracking-[0.14em] uppercase hover:border-[var(--accent-grayscale-teal)]">
-            <a href="#experience">
-              <span>View Background &amp; Milestones</span>
-              <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            </a>
-          </Button>
-        </motion.div>
+        </div>
+        <span className="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--text-secondary)]">
+          Engineering Dossier
+        </span>
       </div>
 
-      {/* Architectural Engineering Credentials & Foundations Card */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={inView ? { opacity: 1, y: 0 } : {}}
-        transition={{ delay: 0.35, duration: 0.6 }}
-        className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xl p-5 sm:p-6 flex flex-col justify-between"
-      >
-        {/* Card Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)] mb-4">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[var(--accent-grayscale-teal)]" />
-            <h3 className="font-display font-[700] text-xs sm:text-sm tracking-wide text-[var(--text-highlight)] uppercase">
-              Engineering Credentials &amp; Rigor
-            </h3>
+      {/* Swiss 26% / 74% Content Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-[26%_74%] gap-10 lg:gap-14 items-start">
+        {/* LEFT COLUMN: Portrait in Matte Travertine Frame + Ruled Telemetry */}
+        <div className="w-full max-w-[340px]">
+          <div
+            ref={frameRef}
+            className="about-portrait-curtain p-3 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)] rounded-[2px] transition-colors"
+          >
+            <div className="aspect-[4/4.6] w-full overflow-hidden bg-[var(--bg-card)]">
+              <img
+                src="/Ujjwal_Profile_photo.jpeg"
+                alt="Ujjwal Prajapati — Software Engineer & Frontend Developer"
+                className="about-portrait-img w-full h-full object-cover object-[center_18%] will-change-transform"
+              />
+            </div>
           </div>
-          <span className="text-[11px] font-mono text-[var(--text-muted)] tracking-wider">
-            XIM &apos;27
-          </span>
+
+          <div className="mt-5 border-t border-[var(--border-subtle)]">
+            {telemetryRows.map((row) => (
+              <div
+                key={row}
+                className="about-rule-row py-2.5 border-b border-[var(--border-subtle)] font-mono text-[11px] tracking-[0.12em] uppercase text-[var(--text-highlight)] tabular-nums"
+              >
+                {row}
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Credential Rows */}
-        <div className="space-y-3">
-          {/* Row 1: Academics */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] transition-colors hover:border-[var(--border-hover)]">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[var(--bg-card)] flex items-center justify-center text-[var(--accent-grayscale-teal)] shrink-0 border border-[var(--border-subtle)]">
-                <BookOpen className="w-4 h-4" />
-              </div>
-              <div className="truncate">
-                <p className="text-[11px] font-body text-[var(--text-muted)] font-medium">Academics &amp; Merit</p>
-                <p className="text-xs sm:text-sm font-semibold text-[var(--text-highlight)] truncate">B.Tech Computer Science (CGPA 9.16)</p>
-              </div>
+        {/* RIGHT COLUMN: Mixed Headline, Bio & Two-Column Ledger */}
+        <div className="flex flex-col justify-between">
+          <div className="about-headline-reveal">
+            <h2 className="font-display font-[800] text-[clamp(2rem,4.4vw,3.8rem)] leading-[1.02] tracking-[-0.03em] text-[var(--text-highlight)] mb-7">
+              Turning complex ideas into{' '}
+              <span className="font-serif italic font-normal text-[var(--text-highlight)]">
+                fast, resilient software
+              </span>
+              <span
+                aria-hidden="true"
+                className="inline-block w-[0.17em] h-[0.17em] bg-[var(--accent-primary)] ml-1.5 align-baseline"
+              />
+            </h2>
+
+            <div className="space-y-4 font-body font-[400] text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-2xl mb-10">
+              <p>
+                I&apos;m a Computer Science undergraduate at XIM University focused on bridging
+                thoughtful interface craft with dependable backend architecture. I care deeply
+                about clarity, sub-second speed, and codebases that stay effortless to maintain at
+                scale.
+              </p>
+              <p>
+                Backed by over 900 solved algorithmic challenges across an 800+ day active streak,
+                I approach engineering from first principles—designing low-latency vision
+                pipelines, typed frontends, and clean systems that feel calm and intentional.
+              </p>
             </div>
-            <span className="text-[11px] font-body font-medium text-[var(--accent-grayscale-teal)] bg-[var(--bg-card)] px-2.5 py-1 rounded-md border border-[var(--border-subtle)] shrink-0">
-              Merit Scholar
-            </span>
           </div>
 
-          {/* Row 2: DSA */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] transition-colors hover:border-[var(--border-hover)]">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[var(--bg-card)] flex items-center justify-center text-[var(--accent-grayscale-teal)] shrink-0 border border-[var(--border-subtle)]">
-                <Activity className="w-4 h-4" />
-              </div>
-              <div className="truncate">
-                <p className="text-[11px] font-body text-[var(--text-muted)] font-medium">Algorithmic Practice</p>
-                <p className="text-xs sm:text-sm font-semibold text-[var(--text-highlight)] truncate">LeetCode Problem Solving</p>
+          {/* 1px-Ruled Summary Ledger: Technical Arsenal & Journey */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-[var(--border-subtle)]">
+            <div>
+              <h3 className="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--text-muted)] pb-3 border-b border-[var(--border-subtle)]">
+                Technical Arsenal
+              </h3>
+              <div>
+                {arsenalSummary.map((item) => (
+                  <div
+                    key={item.label}
+                    className="about-ledger-row py-3 border-b border-[var(--border-subtle)] flex items-baseline gap-4 text-xs sm:text-sm"
+                  >
+                    <span className="font-body font-semibold text-[var(--text-highlight)] w-20 shrink-0">
+                      {item.label}
+                    </span>
+                    <span className="font-body text-[var(--text-secondary)]">
+                      — {item.stack}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
-            <span className="text-[11px] font-body font-medium text-[var(--accent-grayscale-teal)] bg-[var(--bg-card)] px-2.5 py-1 rounded-md border border-[var(--border-subtle)] shrink-0">
-              900+ · 800+ Streak
-            </span>
-          </div>
 
-          {/* Row 3: Leadership */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] transition-colors hover:border-[var(--border-hover)]">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[var(--bg-card)] flex items-center justify-center text-[var(--accent-grayscale-teal)] shrink-0 border border-[var(--border-subtle)]">
-                <Award className="w-4 h-4" />
-              </div>
-              <div className="truncate">
-                <p className="text-[11px] font-body text-[var(--text-muted)] font-medium">Leadership</p>
-                <p className="text-xs sm:text-sm font-semibold text-[var(--text-highlight)] truncate">IEEE CS Student Branch</p>
-              </div>
-            </div>
-            <span className="text-[11px] font-body text-[var(--text-secondary)] bg-[var(--bg-card)] px-2.5 py-1 rounded-md border border-[var(--border-subtle)] shrink-0">
-              Treasurer &amp; Webmaster
-            </span>
-          </div>
-
-          {/* Row 4: Core Specialty */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] transition-colors hover:border-[var(--border-hover)]">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[var(--bg-card)] flex items-center justify-center text-[var(--accent-grayscale-teal)] shrink-0 border border-[var(--border-subtle)]">
-                <Terminal className="w-4 h-4" />
-              </div>
-              <div className="truncate">
-                <p className="text-[11px] font-body text-[var(--text-muted)] font-medium">Primary Focus</p>
-                <p className="text-xs sm:text-sm font-semibold text-[var(--text-highlight)] truncate">Frontend Systems &amp; Distributed Web</p>
+            <div>
+              <h3 className="font-mono text-[11px] tracking-[0.16em] uppercase text-[var(--text-muted)] pb-3 border-b border-[var(--border-subtle)]">
+                Journey
+              </h3>
+              <div>
+                {journeySummary.map((line) => (
+                  <div
+                    key={line}
+                    className="about-ledger-row py-3 border-b border-[var(--border-subtle)] font-body text-xs sm:text-sm text-[var(--text-primary)]"
+                  >
+                    {line}
+                  </div>
+                ))}
               </div>
             </div>
-            <span className="text-[11px] font-body text-[var(--text-secondary)] bg-[var(--bg-card)] px-2.5 py-1 rounded-md border border-[var(--border-subtle)] shrink-0">
-              React · Next.js · TS
-            </span>
           </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

@@ -1,49 +1,75 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Github, Linkedin, Code, Mail, Check, MapPin, Briefcase, Loader2, AlertCircle } from 'lucide-react';
+import { animate, createScope, onScroll } from 'animejs';
 import { useReveal } from '@/hooks/useReveal';
+import { prefersReducedMotion } from '@/lib/lenis';
 
 export function Contact() {
   const { ref, inView } = useReveal();
+  const footerRef = useRef<HTMLElement>(null);
   const [email, setEmail] = useState('');
+  const [botcheck, setBotcheck] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
 
+  useEffect(() => {
+    const root = footerRef.current;
+    if (!root) return;
+    const reduce = prefersReducedMotion();
+
+    const scope = createScope({ root }).add(() => {
+      animate('.contact-scroll-headline', {
+        y: reduce ? [10, 0] : [28, 0],
+        opacity: [0.3, 1],
+        ease: 'linear',
+        autoplay: onScroll({
+          target: root,
+          enter: 'bottom top',
+          leave: 'bottom bottom',
+          sync: 0.25,
+        }),
+      });
+
+      animate('.contact-scroll-rule', {
+        scaleX: [0, 1],
+        ease: 'linear',
+        autoplay: onScroll({
+          target: root,
+          enter: 'bottom top',
+          leave: 'center center',
+          sync: 0.25,
+        }),
+      });
+    });
+
+    return () => scope.revert();
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || status === 'loading') return;
+    const trimmed = email.trim();
+    if (!trimmed || status === 'loading') return;
 
     setStatus('loading');
     setMessage('');
 
     try {
-      const accessKey =
-        process.env.WEB3FORMS_ACCESS_KEY ||
-        '56253944-d975-41b8-9a44-6b0479653532';
-
-      const formData = new FormData();
-      formData.append('access_key', accessKey);
-      formData.append('email', email);
-      formData.append('subject', `Portfolio Contact from ${email}`);
-      formData.append(
-        'message',
-        `Hello Ujjwal,\n\nA visitor has reached out via your portfolio contact form:\nEmail: ${email}\n\nYou can reply directly to this email to connect with them.`
-      );
-      formData.append('from_name', 'Portfolio Contact Form');
-
-      const response = await fetch('https://api.web3forms.com/submit', {
+      const response = await fetch('/api/contact', {
         method: 'POST',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmed, botcheck }),
       });
 
-      const data = await response.json();
+      const data = (await response.json()) as { success?: boolean; message?: string };
 
-      if (data.success) {
+      if (response.ok && data.success) {
         setStatus('success');
         setMessage("Message sent! I'll get back to you shortly.");
         setEmail('');
+        setBotcheck('');
         setTimeout(() => {
           setStatus('idle');
           setMessage('');
@@ -68,79 +94,96 @@ export function Contact() {
 
   const navLinks = [
     { name: 'Home', href: '#home' },
+    { name: 'Work', href: '#projects' },
     { name: 'About', href: '#about' },
-    { name: 'Projects', href: '#projects' },
-    { name: 'Skills', href: '#skills' },
     { name: 'Experience', href: '#experience' },
     { name: 'Contact', href: '#contact' },
   ];
 
   return (
-    <footer ref={ref} id="contact" className="relative pt-24 pb-12 bg-[var(--bg-secondary)] border-t border-[var(--border-subtle)] overflow-hidden">
-      
-      {/* Background Curved Horizon Visual */}
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-40 mix-blend-luminosity">
-        <img
-          src="/contact-horizon.jpg"
-          alt="Curved Horizon"
-          className="w-full h-full object-cover object-bottom"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-secondary)] via-[var(--bg-secondary)]/80 to-transparent" />
-      </div>
-
-      <div className="relative z-10 container mx-auto px-6 md:px-12 lg:px-16 max-w-7xl">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-12 mb-20">
-          
-          {/* LEFT: Editorial Heading & Input */}
-          <div className="max-w-xl">
+    <footer
+      ref={(el) => {
+        (ref as React.MutableRefObject<HTMLElement | null>).current = el;
+        footerRef.current = el;
+      }}
+      id="contact"
+      className="relative pt-20 pb-12 bg-transparent border-t border-[var(--border-subtle)] overflow-hidden"
+    >
+      <div className="relative z-10 w-full px-6 sm:px-8 lg:px-10">
+        <div className="relative grid grid-cols-1 lg:grid-cols-[26%_74%] gap-10 lg:gap-12 pb-16">
+          <span
+            aria-hidden="true"
+            className="contact-scroll-rule absolute left-0 right-0 bottom-0 h-[1px] bg-[var(--border-subtle)] origin-left"
+          />
+          {/* LEFT RAIL */}
+          <div className="flex flex-col justify-between gap-6">
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
-              className="flex items-center gap-2.5 mb-2"
+              className="flex items-center gap-2.5"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-grayscale-teal)]" />
-              <span className="font-mono text-xs text-[var(--accent-grayscale-teal)] tracking-[0.2em] uppercase font-semibold">
-                GET IN TOUCH
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)] shrink-0" />
+              <span className="font-mono text-[11px] text-[var(--text-highlight)] tracking-[0.16em] uppercase font-semibold">
+                Get in Touch
               </span>
             </motion.div>
 
-            <motion.h2
-              initial={{ opacity: 0, y: 14 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ delay: 0.1 }}
-              className="text-heading text-[var(--text-highlight)] font-[800] leading-tight mb-4"
+            <div className="font-serif italic text-2xl sm:text-3xl text-[var(--text-secondary)] select-none leading-snug">
+              Open for new <span className="text-[var(--text-highlight)]">opportunities.</span>
+            </div>
+          </div>
+
+          {/* RIGHT STAGE: Headline, Form & Social Channels */}
+          <div>
+            <h2
+              className="contact-scroll-headline font-display font-[800] text-[clamp(2.2rem,5vw,4.2rem)] leading-[0.98] tracking-[-0.03em] text-[var(--text-highlight)] mb-4"
             >
-              Let&apos;s build something useful.
-            </motion.h2>
+              Let&apos;s build something{' '}
+              <span className="font-serif italic font-normal">useful</span>
+              <span
+                aria-hidden="true"
+                className="inline-block w-[0.16em] h-[0.16em] bg-[var(--accent-primary)] ml-1.5 align-baseline"
+              />
+            </h2>
 
             <motion.p
               initial={{ opacity: 0, y: 14 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
               transition={{ delay: 0.2 }}
-              className="font-body font-[300] text-sm md:text-base text-[var(--text-secondary)] leading-relaxed mb-8"
+              className="font-body font-[400] text-sm md:text-base text-[var(--text-secondary)] leading-relaxed mb-8 max-w-xl"
             >
-              Currently open to full-time software engineering and frontend development opportunities, as well as relevant internships.
+              Currently opening my calendar for full-time Software Engineering roles, high-craft frontend challenges, and technical teams who care about excellence.
             </motion.p>
 
-            {/* Interactive Email Pill + Social Icons Row */}
+            {/* Swiss Email Bar + Social Links */}
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ delay: 0.3 }}
+              transition={{ delay: 0.25 }}
               className="flex flex-wrap items-center gap-4"
             >
-              {/* Email Pill Input Container with Inline Feedback */}
-              <div className="flex flex-col gap-2 w-full sm:w-[360px]">
-                <form 
+              <div className="flex flex-col gap-2 w-full sm:w-[420px]">
+                <form
                   onSubmit={handleSubmit}
-                  className="relative flex items-center bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[var(--accent-grayscale-teal)] focus-within:border-[var(--accent-grayscale-teal)] rounded-full p-1.5 shadow-sm transition-all duration-200 w-full"
+                  className="flex items-center bg-[var(--bg-card)] border border-[var(--border-subtle)] focus-within:border-[var(--accent-primary)] rounded-[2px] p-1 transition-colors w-full"
                 >
-                  <div className="pl-3.5 pr-2 text-[var(--text-muted)]">
+                  <div className="pl-3 pr-2 text-[var(--text-muted)]">
                     <Mail className="w-4 h-4" />
                   </div>
                   <input
+                    type="text"
+                    name="botcheck"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    value={botcheck}
+                    onChange={(e) => setBotcheck(e.target.value)}
+                    className="sr-only"
+                  />
+                  <input
                     type="email"
                     required
+                    maxLength={254}
                     disabled={status === 'loading'}
                     placeholder="your.email@example.com"
                     value={email}
@@ -152,16 +195,19 @@ export function Contact() {
                     disabled={status === 'loading'}
                     aria-label="Submit email"
                     data-cursor-label="Send"
-                    className="w-9 h-9 rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] flex items-center justify-center shrink-0 hover:bg-[var(--accent-grayscale-teal)] hover:text-white transition-colors disabled:opacity-70"
+                    className="h-10 px-5 rounded-[2px] bg-[var(--accent-primary)] hover:bg-[var(--accent-secondary)] text-[var(--accent-contrast-text)] font-mono text-[11px] uppercase tracking-[0.12em] flex items-center justify-center gap-2 shrink-0 transition-colors disabled:opacity-70"
                   >
                     {status === 'loading' ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : status === 'success' ? (
-                      <Check className="w-4 h-4 text-emerald-400" />
+                      <Check className="w-4 h-4" />
                     ) : status === 'error' ? (
-                      <AlertCircle className="w-4 h-4 text-rose-400" />
+                      <AlertCircle className="w-4 h-4" />
                     ) : (
-                      <ArrowRight className="w-4 h-4" />
+                      <>
+                        <span>Send</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
                     )}
                   </button>
                 </form>
@@ -170,8 +216,8 @@ export function Contact() {
                   <motion.p
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className={`text-[11px] font-mono tracking-wide px-3 ${
-                      status === 'success' ? 'text-emerald-400' : 'text-rose-400'
+                    className={`text-[11px] font-mono tracking-wide ${
+                      status === 'success' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                     }`}
                   >
                     {message}
@@ -179,14 +225,13 @@ export function Contact() {
                 )}
               </div>
 
-              {/* Social Channels */}
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <a
                   href="https://github.com/darknight08zz"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub Profile"
-                  className="w-10 h-10 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-white hover:border-[var(--accent-grayscale-teal)] hover:-translate-y-0.5 flex items-center justify-center transition-all duration-200"
+                  className="w-10 h-10 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)] flex items-center justify-center transition-colors"
                 >
                   <Github className="w-4 h-4" />
                 </a>
@@ -195,7 +240,7 @@ export function Contact() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn Profile"
-                  className="w-10 h-10 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-white hover:border-[var(--accent-grayscale-teal)] hover:-translate-y-0.5 flex items-center justify-center transition-all duration-200"
+                  className="w-10 h-10 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)] flex items-center justify-center transition-colors"
                 >
                   <Linkedin className="w-4 h-4" />
                 </a>
@@ -204,106 +249,75 @@ export function Contact() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LeetCode Profile"
-                  className="w-10 h-10 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-white hover:border-[var(--accent-grayscale-teal)] hover:-translate-y-0.5 flex items-center justify-center transition-all duration-200"
+                  className="w-10 h-10 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)] flex items-center justify-center transition-colors"
                 >
                   <Code className="w-4 h-4" />
                 </a>
               </div>
             </motion.div>
           </div>
+        </div>
 
-          {/* RIGHT: Floating Cursive Script Accent */}
-          <div className="hidden lg:flex items-center justify-center pr-12">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={inView ? { opacity: 1, scale: 1 } : {}}
-              transition={{ delay: 0.4, duration: 0.8 }}
-              className="font-serif italic text-3xl xl:text-4xl text-[var(--text-secondary)] opacity-80 select-none tracking-wide text-right"
-            >
-              Open <br />
-              <span className="pl-6">for new</span> <br />
-              <span className="pl-12 text-[var(--text-highlight)]">opportunities.</span>
-            </motion.div>
+        {/* 3-Column Swiss Contact Info Ledger */}
+        <div className="grid grid-cols-1 md:grid-cols-3 border-b border-[var(--border-subtle)]">
+          <div className="py-6 md:pr-6 md:border-r border-b md:border-b-0 border-[var(--border-subtle)] flex items-start gap-3">
+            <MapPin className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+            <div>
+              <h4 className="font-mono text-[10px] text-[var(--text-muted)] uppercase tracking-[0.16em] mb-1">
+                Location
+              </h4>
+              <p className="font-body text-sm text-[var(--text-highlight)] font-medium">
+                Bhubaneswar, India
+              </p>
+              <p className="font-mono text-[11px] text-[var(--text-secondary)] mt-0.5">
+                Xavier University, Bhubaneswar
+              </p>
+            </div>
+          </div>
+
+          <div className="py-6 md:px-6 md:border-r border-b md:border-b-0 border-[var(--border-subtle)] flex items-start gap-3">
+            <Mail className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+            <div>
+              <h4 className="font-mono text-[10px] text-[var(--text-muted)] uppercase tracking-[0.16em] mb-1">
+                Direct Contact
+              </h4>
+              <a
+                href="mailto:prajapatiu0802@gmail.com"
+                className="font-mono text-sm text-[var(--text-highlight)] hover:text-[var(--accent-primary)] transition-colors"
+              >
+                prajapatiu0802@gmail.com
+              </a>
+            </div>
+          </div>
+
+          <div className="py-6 md:pl-6 flex items-start gap-3">
+            <Briefcase className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+            <div>
+              <h4 className="font-mono text-[10px] text-[var(--text-muted)] uppercase tracking-[0.16em] mb-1">
+                Status
+              </h4>
+              <p className="font-body text-sm text-[var(--text-highlight)] font-medium">
+                Open to SDE &amp; Frontend Roles
+              </p>
+              <p className="font-mono text-[11px] text-[var(--accent-primary)] mt-0.5">
+                Full-Time &amp; Select Internships
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Grayscale 3-Card Architecture Grid */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ delay: 0.35, duration: 0.6 }}
-          className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 mb-16"
-        >
-          {/* Card 1: Location */}
-          <div className="bg-[var(--bg-card)] border border-[var(--border-subtle)] border-b-4 border-b-[var(--accent-grayscale-teal)] rounded-2xl p-6 text-center flex flex-col items-center justify-center transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-            <div className="w-10 h-10 rounded-full bg-[var(--bg-secondary)] flex items-center justify-center mb-3 text-[var(--accent-grayscale-teal)]">
-              <MapPin className="w-4 h-4" />
-            </div>
-            <h4 className="font-mono text-xs text-[var(--text-highlight)] uppercase tracking-[0.18em] font-semibold">
-              Location
-            </h4>
-            <div className="w-10 h-0.5 bg-[var(--accent-grayscale-teal)] my-3 opacity-80" />
-            <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              Bhubaneswar, India <br />
-              <span className="font-mono text-[11px] text-[var(--text-muted)]">XIM University </span>
-            </p>
-          </div>
-
-          {/* Card 2: Direct Email */}
-          <div className="bg-[var(--bg-card)] border border-[var(--border-subtle)] border-b-4 border-b-[var(--accent-grayscale-teal)] rounded-2xl p-6 text-center flex flex-col items-center justify-center transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-            <div className="w-10 h-10 rounded-full bg-[var(--bg-secondary)] flex items-center justify-center mb-3 text-[var(--accent-grayscale-teal)]">
-              <Mail className="w-4 h-4" />
-            </div>
-            <h4 className="font-mono text-xs text-[var(--text-highlight)] uppercase tracking-[0.18em] font-semibold">
-              Direct Contact
-            </h4>
-            <div className="w-10 h-0.5 bg-[var(--accent-grayscale-teal)] my-3 opacity-80" />
-            <a 
-              href="mailto:prajapatiu0802@gmail.com"
-              className="font-mono text-xs sm:text-sm text-[var(--text-primary)] hover:text-[var(--accent-grayscale-teal)] transition-colors"
-            >
-              prajapatiu0802@gmail.com
-            </a>
-          </div>
-
-          {/* Card 3: Opportunities */}
-          <div className="bg-[var(--bg-card)] border border-[var(--border-subtle)] border-b-4 border-b-[var(--accent-grayscale-teal)] rounded-2xl p-6 text-center flex flex-col items-center justify-center transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-            <div className="w-10 h-10 rounded-full bg-[var(--bg-secondary)] flex items-center justify-center mb-3 text-[var(--accent-grayscale-teal)]">
-              <Briefcase className="w-4 h-4" />
-            </div>
-            <h4 className="font-mono text-xs text-[var(--text-highlight)] uppercase tracking-[0.18em] font-semibold">
-              Status
-            </h4>
-            <div className="w-10 h-0.5 bg-[var(--accent-grayscale-teal)] my-3 opacity-80" />
-            <p className="font-body text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-              Open to SDE &amp; Frontend Roles <br />
-              <span className="text-xs font-body text-[var(--accent-grayscale-teal)] font-medium">Full-Time &amp; Select Internships</span>
-            </p>
-          </div>
-        </motion.div>
-
-        {/* Minimal Bottom Editorial Footer */}
-        <div className="pt-8 border-t border-[var(--border-subtle)] flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
-            <span className="bebas-neue-regular text-lg tracking-[0.06em] text-[var(--text-highlight)] uppercase">
-              Ujjwal Prajapati
-            </span>
-            <span className="hidden sm:inline text-[var(--border-subtle)]">•</span>
-            <a
-              href="mailto:prajapatiu0802@gmail.com"
-              className="text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--text-highlight)] transition-colors flex items-center gap-1.5"
-            >
-              <Mail className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-              <span>prajapatiu0802@gmail.com</span>
-            </a>
-          </div>
+        {/* Bottom Editorial Footer Bar */}
+        <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+          <span className="font-mono text-xs tracking-[0.14em] uppercase font-semibold text-[var(--text-highlight)]">
+            Ujjwal Prajapati
+          </span>
 
           <nav className="flex flex-wrap items-center justify-center gap-6">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
-                className="text-xs font-body text-[var(--text-muted)] hover:text-[var(--text-highlight)] transition-colors"
+                className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors"
               >
                 {link.name}
               </a>
@@ -311,7 +325,7 @@ export function Contact() {
           </nav>
 
           <span className="text-[11px] font-mono text-[var(--text-muted)]">
-            © 2026 Ujjwal Prajapati. All rights reserved.
+            © 2026 Ujjwal Prajapati.
           </span>
         </div>
       </div>

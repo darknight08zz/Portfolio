@@ -6,6 +6,8 @@ import CustomCursor from '@/components/ui/CustomCursor';
 import LenisProvider from '@/components/LenisProvider';
 import { ScrollProgress } from '@/components/ui/ScrollProgress';
 import PageTransition from '@/components/PageTransition';
+import { AIChatbot } from '@/components/ui/ai-chatbot';
+import { AmbientBackground } from '@/components/ui/AmbientBackground';
 
 export const metadata: Metadata = {
   title: 'Ujjwal Prajapati — Software Engineer & Frontend Developer',
@@ -29,16 +31,23 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap"
+          rel="stylesheet"
+        />
       </head>
-      <body className="bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent-primary)] selection:text-[#09090B]">
+      <body className="bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent-primary)] selection:text-[#EFECE4]">
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="light"
+          storageKey="portfolio-theme-v2"
           enableSystem={false}
           disableTransitionOnChange={false}
         >
           <LenisProvider>
+            {/* Ambient Blueprint Grid + Topographic Contour Background */}
+            <AmbientBackground />
+
             {/* Scroll Progress Bar */}
             <ScrollProgress />
 
@@ -49,11 +58,14 @@ export default function RootLayout({
             <Navbar />
 
             {/* Main Content with Page Transitions */}
-            <main className="relative z-[var(--z-base)]">
+            <main className="relative z-[2]">
               <PageTransition>
                 {children}
               </PageTransition>
             </main>
+
+            {/* Portfolio Assistant Chatbot */}
+            <AIChatbot />
           </LenisProvider>
         </ThemeProvider>
       </body>

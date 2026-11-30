@@ -9,7 +9,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-[var(--accent-primary)] text-[var(--bg-primary)] hover:bg-white shadow-sm font-semibold',
+          'bg-[var(--accent-primary)] text-[var(--accent-contrast-text)] hover:bg-[var(--accent-secondary)] shadow-sm font-semibold',
         secondary:
           'bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)]',
         outline:
@@ -17,9 +17,9 @@ const buttonVariants = cva(
         ghost:
           'hover:bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-highlight)]',
         link: 'text-[var(--text-primary)] underline-offset-4 hover:underline',
-        pill: 'rounded-full bg-[var(--accent-primary)] text-[var(--bg-primary)] hover:bg-white font-semibold shadow-sm',
+        pill: 'rounded-[2px] bg-[var(--accent-primary)] text-[var(--accent-contrast-text)] hover:bg-[var(--accent-secondary)] font-semibold shadow-sm',
         pillOutline:
-          'rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:text-white',
+          'rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:text-[var(--text-highlight)]',
       },
       size: {
         default: 'h-10 px-5 py-2 text-sm',

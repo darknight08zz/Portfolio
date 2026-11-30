@@ -1,267 +1,367 @@
 'use client';
 
-import React, { useRef } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ArrowRight, Download } from 'lucide-react';
-import { useReveal } from '@/hooks/useReveal';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import React, { useEffect, useRef } from 'react';
+import { ArrowDown } from 'lucide-react';
+import {
+  animate,
+  createAnimatable,
+  createScope,
+  createTimeline,
+  cubicBezier,
+  onScroll,
+  splitText,
+  stagger,
+} from 'animejs';
+import { InteractiveKnot3D } from '@/components/ui/InteractiveKnot3D';
+import { hasFinePointer, prefersReducedMotion } from '@/lib/lenis';
 
 export function Hero() {
-  const { ref, inView } = useReveal();
-  const visualRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const ctaRef = useRef<HTMLAnchorElement>(null);
 
-  // Subtle 3D mouse tracking for the portrait visual
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const springX = useSpring(mouseX, { stiffness: 120, damping: 20 });
-  const springY = useSpring(mouseY, { stiffness: 120, damping: 20 });
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
 
-  const rotateX = useTransform(springY, [-0.5, 0.5], [6, -6]);
-  const rotateY = useTransform(springX, [-0.5, 0.5], [-6, 6]);
+    const reduce = prefersReducedMotion();
+    const finePointer = hasFinePointer();
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!visualRef.current || (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)) return;
-    const rect = visualRef.current.getBoundingClientRect();
-    const xPos = (e.clientX - rect.left) / rect.width - 0.5;
-    const yPos = (e.clientY - rect.top) / rect.height - 0.5;
-    mouseX.set(xPos);
-    mouseY.set(yPos);
-  };
+    const scope = createScope({ root }).add(() => {
+      const easeOut = cubicBezier(0.16, 1, 0.3, 1);
+      const easeBounce = cubicBezier(0.34, 1.36, 0.64, 1);
+      const styles = getComputedStyle(document.documentElement);
+      const accentHex = styles.getPropertyValue('--accent-primary').trim() || '#243AD8';
+      const inkHex = styles.getPropertyValue('--text-highlight').trim() || '#141513';
 
-  const handleMouseLeave = () => {
-    mouseX.set(0);
-    mouseY.set(0);
-  };
+      const splitter = splitText('.hero-split-title', {
+        chars: { wrap: 'clip' },
+      });
 
-  const stats = [
-    { value: '900+', label: 'LeetCode Solved' },
-    { value: '800+ Days', label: 'Active Streak' },
-    { value: '9.16', label: 'CGPA (Merit Scholar)' },
-    { value: '10+', label: 'Projects Built' },
-  ];
+      splitter.chars.forEach((c: HTMLElement) => {
+        c.style.webkitTextStroke = `1.5px ${accentHex}`;
+      });
+
+      const tl = createTimeline({
+        defaults: { ease: easeOut },
+      });
+
+      let loopTimer: ReturnType<typeof setTimeout> | null = null;
+      let cancelled = false;
+
+      const clearCharStyles = () => {
+        splitter.chars.forEach((c: HTMLElement) => {
+          c.style.color = '';
+          c.style.webkitTextStroke = '';
+        });
+      };
+
+      const addTitleReveal = (
+        targetTl: ReturnType<typeof createTimeline>,
+        ink: string,
+        opts: { riseY: string; riseDur: number; fillDur: number; staggerMs: number; riseOffset: string; fillOffset: string; periodFrom: number; periodDur: number; periodEase: typeof easeOut }
+      ) => {
+        targetTl
+          .add(
+            splitter.chars,
+            {
+              y: [opts.riseY, '0%'],
+              color: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'],
+              opacity: [0, 1],
+              duration: opts.riseDur,
+              delay: stagger(opts.staggerMs),
+            },
+            opts.riseOffset
+          )
+          .add(
+            splitter.chars,
+            {
+              color: ['rgba(0, 0, 0, 0)', ink],
+              duration: opts.fillDur,
+              delay: stagger(opts.staggerMs),
+              onComplete: () => {
+                clearCharStyles();
+                scheduleTitleLoop();
+              },
+            },
+            opts.fillOffset
+          )
+          .add(
+            '.hero-period',
+            { scale: [opts.periodFrom, 1], duration: opts.periodDur, ease: opts.periodEase },
+            opts.fillOffset
+          );
+      };
+
+      const scheduleTitleLoop = () => {
+        if (cancelled) return;
+        loopTimer = setTimeout(() => {
+          if (cancelled) return;
+          if (document.hidden) {
+            scheduleTitleLoop();
+            return;
+          }
+
+          const liveStyles = getComputedStyle(document.documentElement);
+          const liveAccent = liveStyles.getPropertyValue('--accent-primary').trim() || '#243AD8';
+          const liveInk = liveStyles.getPropertyValue('--text-highlight').trim() || '#141513';
+          const easeFlow = cubicBezier(0.22, 1, 0.36, 1);
+
+          splitter.chars.forEach((c: HTMLElement) => {
+            c.style.webkitTextStroke = `1.5px ${liveAccent}`;
+          });
+
+          const loopTl = createTimeline({ defaults: { ease: easeFlow } }).add(splitter.chars, {
+            y: reduce ? ['0%', '-24%'] : ['0%', '-105%'],
+            color: [liveInk, 'rgba(0, 0, 0, 0)'],
+            opacity: [1, 0],
+            duration: reduce ? 340 : 460,
+            delay: stagger(reduce ? 24 : 38),
+            ease: 'inOut(2)',
+          });
+
+          addTitleReveal(loopTl, liveInk, {
+            riseY: reduce ? '24%' : '105%',
+            riseDur: reduce ? 420 : 680,
+            fillDur: reduce ? 420 : 620,
+            staggerMs: reduce ? 24 : 38,
+            riseOffset: '-=180',
+            fillOffset: '-=340',
+            periodFrom: 0.5,
+            periodDur: 420,
+            periodEase: reduce ? easeFlow : easeBounce,
+          });
+        }, 5000);
+      };
+
+      tl.add('.hero-rail-divider', {
+        scaleY: [0, 1],
+        duration: reduce ? 260 : 550,
+      });
+
+      addTitleReveal(tl, inkHex, {
+        riseY: reduce ? '20%' : '105%',
+        riseDur: reduce ? 260 : 480,
+        fillDur: reduce ? 240 : 420,
+        staggerMs: reduce ? 10 : 22,
+        riseOffset: '-=240',
+        fillOffset: '-=280',
+        periodFrom: 0,
+        periodDur: 260,
+        periodEase: reduce ? easeOut : easeBounce,
+      });
+
+      tl.add(
+          '.hero-stagger',
+          {
+            y: reduce ? [4, 0] : [12, 0],
+            opacity: [0, 1],
+            duration: reduce ? 240 : 420,
+            delay: stagger(reduce ? 20 : 45),
+          },
+          '-=220'
+        )
+        .add(
+          '.hero-knot-stage',
+          {
+            scale: reduce ? [0.98, 1] : [0.94, 1],
+            opacity: [0, 1],
+            duration: reduce ? 280 : 620,
+          },
+          '-=280'
+        );
+
+      animate('.hero-title-scroll-wrap', {
+        y: reduce ? [0, -10] : [0, -28],
+        opacity: [1, 0.45],
+        ease: 'linear',
+        autoplay: onScroll({
+          target: root,
+          enter: 'top top',
+          leave: 'bottom top',
+          sync: 0.25,
+        }),
+      });
+
+      if (finePointer && titleRef.current && ctaRef.current) {
+        const titleAnim = createAnimatable(titleRef.current, {
+          x: 420,
+          y: 420,
+          ease: 'out(3)',
+        });
+        const ctaAnim = createAnimatable(ctaRef.current, {
+          x: 240,
+          y: 240,
+          ease: 'out(3)',
+        });
+
+        const onMove = (e: PointerEvent) => {
+          const rect = root.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / rect.width - 0.5;
+          const ny = (e.clientY - rect.top) / rect.height - 0.5;
+          titleAnim.x(nx * -16);
+          titleAnim.y(ny * -10);
+        };
+
+        const onCtaMove = (e: PointerEvent) => {
+          if (!ctaRef.current) return;
+          const r = ctaRef.current.getBoundingClientRect();
+          const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
+          const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
+          ctaAnim.x(Math.max(-8, Math.min(8, dx)));
+          ctaAnim.y(Math.max(-6, Math.min(6, dy)));
+        };
+
+        const onCtaLeave = () => {
+          ctaAnim.x(0);
+          ctaAnim.y(0);
+        };
+
+        root.addEventListener('pointermove', onMove);
+        const ctaEl = ctaRef.current;
+        ctaEl.addEventListener('pointermove', onCtaMove);
+        ctaEl.addEventListener('pointerleave', onCtaLeave);
+
+        return () => {
+          root.removeEventListener('pointermove', onMove);
+          ctaEl.removeEventListener('pointermove', onCtaMove);
+          ctaEl.removeEventListener('pointerleave', onCtaLeave);
+        };
+      }
+      return () => {
+        cancelled = true;
+        if (loopTimer) clearTimeout(loopTimer);
+      };
+    });
+
+    return () => scope.revert();
+  }, []);
 
   return (
-    <section 
-      ref={ref} 
-      id="home" 
-      className="relative min-h-[100svh] w-full overflow-hidden flex flex-col justify-center items-start bg-[var(--bg-primary)] px-5 sm:px-8 md:px-12 lg:px-16 pt-24 pb-12 sm:pt-28 sm:pb-14 lg:pt-24 lg:pb-10"
+    <section
+      ref={rootRef}
+      id="home"
+      className="relative min-h-[100svh] w-full pt-[64px] bg-transparent overflow-x-clip"
     >
-      {/* Grayscale Masthead Background Image with Atmospheric Vignette */}
-      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-        <img
-          src="/bg-masthead.jpg"
-          alt="Atmospheric Masthead"
-          className="w-full h-full object-cover object-center opacity-30 dark:opacity-25 filter brightness-90 contrast-110"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-primary)]/40 via-[var(--bg-primary)]/75 to-[var(--bg-primary)]" />
-        <div className="absolute inset-0 grayscale-vignette opacity-70" />
-      </div>
-      
-      {/* Minimal Architectural Backdrop Grid */}
-      <div 
-        className="absolute inset-0 pointer-events-none z-0 opacity-15"
-        style={{
-          backgroundImage: `radial-gradient(circle at 1px 1px, var(--border-subtle) 1px, transparent 0)`,
-          backgroundSize: '32px 32px',
-        }}
-      />
-      <div 
-        className="absolute top-[12%] right-[12%] w-[520px] h-[520px] rounded-full pointer-events-none z-0 blur-[150px] opacity-15"
-        style={{ background: 'radial-gradient(circle, var(--accent-grayscale-teal) 0%, transparent 70%)' }}
-      />
-
-      <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12 my-auto">
-        
-        {/* LEFT COLUMN: Personal Introduction */}
-        <motion.div 
-          initial={{ opacity: 0 }}
-          animate={inView ? { opacity: 1 } : {}}
-          transition={{ duration: 0.6 }}
-          className="flex flex-col items-start text-left w-full lg:max-w-[640px]"
-        >
-          {/* Availability Status Indicator */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="flex flex-wrap items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5"
-          >
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-white/80" />
-              <span className="text-xs font-body font-medium text-[var(--text-primary)]">
-                Available for Full-Time Roles &amp; Internships
-              </span>
-            </div>
-            <span className="text-xs font-body text-[var(--text-muted)] hidden sm:inline">
-              · Software Engineer &amp; Frontend
-            </span>
-          </motion.div>
-
-          {/* Large Personal Intro Headline with Grayscale Signature Gradient */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.7, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="mb-4 sm:mb-5"
-          >
-            <h1 className="bebas-neue-regular grayscale-title-gradient text-[clamp(2.5rem,6.4vw,5.6rem)] leading-[0.95] tracking-[0.08em] sm:tracking-[0.14em] uppercase sm:whitespace-nowrap">
-              Ujjwal Prajapati
-            </h1>
-            <p className="font-display font-[700] text-[clamp(1.1rem,1.8vw,1.65rem)] text-[var(--text-primary)] mt-2 sm:mt-2.5 tracking-tight leading-snug">
-              Building typed, low-latency web interfaces &amp; distributed software.
-            </p>
-          </motion.div>
-
-          {/* Narrative Paragraph */}
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.35 }}
-            className="font-body font-[300] text-sm md:text-[0.98rem] text-[var(--text-secondary)] leading-relaxed mb-6 sm:mb-8 max-w-[560px]"
-          >
-            Final-year Computer Science student at XIM University (CGPA 9.16) crafting production web systems with React, Next.js, and TypeScript. Backed by disciplined algorithmic foundations—900+ LeetCode problems solved across an active 800+ days streak.
-          </motion.p>
-
-          {/* Grayscale Styled Button CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.45 }}
-            className="flex flex-wrap items-center gap-3 sm:gap-4 mb-7 sm:mb-9"
-          >
-            <Button asChild variant="pill" size="pill" className="gap-2 font-mono text-[11px] tracking-[0.15em] uppercase hover:bg-[var(--accent-grayscale-teal)] hover:text-white transition-all shadow-md">
-              <a href="#projects" data-cursor-label="Projects">
-                <span>Explore Projects</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
-            </Button>
-
-            <Button asChild variant="pillOutline" size="pill" className="gap-2 font-mono text-[11px] tracking-[0.15em] uppercase hover:border-[var(--accent-grayscale-teal)] transition-all">
-              <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" data-cursor-label="Resume">
-                <Download className="w-4 h-4 text-[var(--text-secondary)]" />
-                <span>Resume PDF</span>
-              </a>
-            </Button>
-          </motion.div>
-
-          {/* 4 Stats Evidence Row */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.6 }}
-            className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 pt-5 sm:pt-6 w-full border-t border-[var(--border-subtle)]"
-          >
-            {stats.map((stat) => (
-              <div key={stat.label} className="flex flex-col">
-                <span className="font-mono font-[700] text-xl sm:text-2xl lg:text-[1.65rem] text-[var(--text-highlight)] tracking-tight tabular-nums whitespace-nowrap">
-                  {stat.value}
-                </span>
-                <span className="font-mono text-[10px] sm:text-[11px] text-[var(--text-muted)] tracking-wider uppercase mt-1">
-                  {stat.label}
-                </span>
-              </div>
-            ))}
-          </motion.div>
-        </motion.div>
-
-        {/* RIGHT COLUMN: Authentic Photo with Professional Engineering Bezel */}
-        <motion.div
-          ref={visualRef}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-          style={{
-            rotateX,
-            rotateY,
-            transformStyle: "preserve-3d",
-          }}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={inView ? { opacity: 1, scale: 1 } : {}}
-          transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-[290px] sm:max-w-[320px] md:max-w-[340px] lg:max-w-[365px] xl:max-w-[380px] aspect-[3/3.9] relative rounded-2xl p-2.5 sm:p-3 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)] shadow-2xl group transition-all duration-300 mx-auto lg:mx-0 mt-6 lg:mt-0"
-        >
-          {/* Subtle Outer Hairline Precision Halo */}
-          <div 
-            className="absolute -inset-2 rounded-[20px] border border-[var(--border-subtle)] pointer-events-none opacity-60 group-hover:opacity-100 group-hover:border-[var(--border-hover)] transition-all duration-300" 
-            style={{ transform: "translateZ(-10px)" }}
+      {/* Swiss 26% / 74% Asymmetric Split-Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-[26%_74%] min-h-[calc(100svh-64px)] w-full">
+        {/* LEFT COLUMN: Warm Linen Rail */}
+        <div className="relative z-10 flex flex-col justify-between px-6 sm:px-8 lg:px-10 py-8 lg:py-10 bg-transparent">
+          {/* Animated 1px Split Seam */}
+          <span
+            aria-hidden="true"
+            className="hero-rail-divider hidden lg:block absolute right-0 top-0 bottom-0 w-[1px] bg-[var(--border-subtle)] origin-top"
           />
 
-          {/* Minimal Precision Corner Ticks */}
-          <div className="absolute top-1 left-1 w-2 h-2 border-l border-t border-[var(--text-muted)]/40 pointer-events-none" />
-          <div className="absolute top-1 right-1 w-2 h-2 border-r border-t border-[var(--text-muted)]/40 pointer-events-none" />
-          <div className="absolute bottom-1 left-1 w-2 h-2 border-l border-b border-[var(--text-muted)]/40 pointer-events-none" />
-          <div className="absolute bottom-1 right-1 w-2 h-2 border-r border-b border-[var(--text-muted)]/40 pointer-events-none" />
+          {/* Top Role Kicker */}
+          <span className="hero-stagger font-mono text-[10px] sm:text-[11px] tracking-[0.16em] uppercase text-[var(--text-secondary)]">
+            Software Engineer &amp; Frontend
+          </span>
 
-          {/* Main Photo Frame */}
-          <div 
-            className="w-full h-full relative rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-inner"
-            style={{ transform: "translateZ(20px)" }}
-          >
-            <img
-              src="/Ujjwal_Profile_photo.jpeg"
-              alt="Ujjwal Prajapati — Software Engineer & Frontend Developer"
-              className="w-full h-full object-cover object-[center_18%] group-hover:scale-105 transition-transform duration-700"
-            />
-
-            {/* Subtle Vignette Overlay for Bottom Contrast */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />
+          {/* Dual-Tone Expressive Subhead */}
+          <div className="hero-stagger my-10 lg:my-0 lg:pt-36">
+            <div className="flex items-start gap-2.5">
+              <span className="font-mono text-base font-semibold text-[var(--accent-primary)] leading-none mt-1 select-none">
+                +
+              </span>
+              <p className="text-base sm:text-lg leading-snug">
+                <span className="block font-body font-medium text-[var(--text-highlight)]">
+                  Building typed, low-latency
+                </span>
+                <span className="block font-serif italic text-[1.3em] text-[var(--text-secondary)] mt-0.5">
+                  web &amp; distributed software.
+                </span>
+              </p>
+            </div>
           </div>
 
-          {/* Professional Status Bar (Bottom Integrated) */}
-          <div 
-            className="absolute bottom-3.5 left-3 right-3 sm:bottom-4 sm:left-3.5 sm:right-3.5 flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-xl"
-            style={{ transform: "translateZ(40px)" }}
-          >
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-grayscale-teal)]" />
-              <span className="text-xs font-body text-[var(--text-primary)] font-medium">
-                Full-Time &amp; Internships
+          {/* Bottom-Left Availability & Engineering Telemetry */}
+          <div className="hero-stagger space-y-3 pt-6 border-t lg:border-t-0 border-[var(--border-subtle)]">
+            <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-[2px] bg-[var(--bg-card)]/90 border border-[var(--accent-primary)]/40 shadow-sm">
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-60" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--accent-primary)]" />
+              </span>
+              <span className="font-mono text-xs sm:text-[13px] tracking-[0.08em] uppercase text-[var(--text-highlight)] font-bold">
+                Open to Roles &amp; Internships
               </span>
             </div>
-            <span className="text-xs font-mono text-[var(--text-muted)] tracking-wider">
-              XIM &apos;27
+            <p className="font-mono text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              900+ LeetCode · 800+ Streak · 9.16 CGPA
+            </p>
+          </div>
+        </div>
+
+        {/* RIGHT STAGE: Warm Travertine Gallery Surface */}
+        <div className="relative z-20 flex flex-col justify-between px-6 sm:px-10 lg:px-12 py-8 lg:py-10 bg-[color-mix(in_srgb,var(--bg-secondary)_76%,transparent)]">
+          {/* Subtle Outlined Wireframe Typography Backdrop */}
+          <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+            <span className="outline-watermark select-none font-display text-[clamp(5rem,14vw,13rem)] leading-none tracking-[-0.04em] uppercase absolute right-4 bottom-16 opacity-70 whitespace-nowrap">
+              Engineer
             </span>
           </div>
 
-          {/* Clean Micro Badge */}
-          <div 
-            className="absolute -top-3 -right-2 pointer-events-none z-20 select-none hidden sm:block"
-            style={{ transform: "translateZ(45px)" }}
-          >
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-lg">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-grayscale-teal)]" />
-              <span className="font-mono text-[10px] text-[var(--text-secondary)] uppercase tracking-wider font-semibold">
-                Frontend &amp; SDE
-              </span>
+          {/* Top-Right Micro Label */}
+          <div className="relative z-10 flex items-center justify-between lg:justify-end">
+            <span className="hero-stagger font-mono text-[10px] sm:text-[11px] tracking-[0.16em] uppercase text-[var(--text-secondary)]">
+              Portfolio — 2026
+            </span>
+          </div>
+
+          {/* Monumental Crossing Display Headline + Interactive 3D Knot */}
+          <div className="relative my-auto py-8 lg:py-4 flex flex-col justify-center">
+            <div className="hero-title-scroll-wrap">
+              <h1
+                ref={titleRef}
+                aria-label="Ujjwal Prajapati"
+                className="relative z-20 font-display font-[800] text-[clamp(2rem,6.4vw,6.2rem)] leading-[0.95] tracking-[-0.04em] text-[var(--text-highlight)] lg:-ml-[26%] xl:-ml-[24%] whitespace-nowrap select-none pointer-events-none"
+              >
+                <span className="hero-split-title inline-block">Ujjwal Prajapati</span>
+                <span
+                  aria-hidden="true"
+                  className="hero-period inline-block w-[0.15em] h-[0.15em] bg-[var(--accent-primary)] ml-1.5 align-baseline origin-bottom-left"
+                />
+              </h1>
+            </div>
+
+            {/* Interactive 3D Sculptural Focal Object */}
+            <div className="hero-knot-stage relative z-10 lg:self-end lg:w-[62%] xl:w-[56%] mt-4 lg:-mt-10">
+              <InteractiveKnot3D />
             </div>
           </div>
-        </motion.div>
-      </div>
 
-      {/* Editorial Mouse Scroll Indicator */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={inView ? { opacity: 1 } : {}}
-        transition={{ duration: 0.6, delay: 0.9 }}
-        className="w-full hidden sm:flex justify-center mt-6 lg:mt-4"
-      >
-        <a 
-          href="#projects" 
-          aria-label="Scroll to projects"
-          className="flex flex-col items-center gap-2 group cursor-pointer"
-        >
-          <div className="w-5 h-8 rounded-full border border-[var(--border-subtle)] group-hover:border-white/60 flex items-start justify-center p-1 transition-colors">
-            <motion.div 
-              animate={{ y: [0, 10, 0] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-              className="w-1 h-2 rounded-full bg-white"
-            />
+          {/* Bottom Stage Bar: Location & Magnetic Rectangular CTA */}
+          <div className="hero-stagger flex flex-col sm:flex-row sm:items-end justify-between gap-6 pt-4">
+            <div>
+              <span className="block font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--text-muted)] mb-1">
+                Based in
+              </span>
+              <p className="font-body text-xs sm:text-sm font-medium text-[var(--text-highlight)]">
+                India · XIM &apos;27, building everywhere.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:items-end gap-2">
+              <a
+                ref={ctaRef}
+                href="#projects"
+                data-cursor-label="Work"
+                className="group inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-[2px] bg-[var(--accent-primary)] hover:bg-[var(--accent-secondary)] text-[var(--accent-contrast-text)] font-body text-xs sm:text-sm font-medium tracking-wide transition-colors shadow-sm"
+              >
+                <span>Explore my work</span>
+                <ArrowDown className="w-4 h-4 transition-transform duration-200 group-hover:translate-y-0.5" />
+              </a>
+              <a
+                href="#contact"
+                className="swiss-link-sweep font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-highlight)] transition-colors inline-flex items-center gap-1"
+              >
+                <span>Have a project in mind?</span>
+                <span className="font-mono">↗</span>
+              </a>
+            </div>
           </div>
-          <span className="font-mono text-[10px] text-[var(--text-muted)] group-hover:text-[var(--text-highlight)] uppercase tracking-[0.16em] transition-colors">
-            Scroll to explore
-          </span>
-        </a>
-      </motion.div>
+        </div>
+      </div>
     </section>
   );
 }
