@@ -4,29 +4,25 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-400 disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[6px] text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
   {
     variants: {
       variant: {
         default:
-          'bg-[var(--accent-primary)] text-[var(--accent-contrast-text)] hover:bg-[var(--accent-secondary)] shadow-sm font-semibold',
+          'bg-[var(--accent-primary)] text-[var(--accent-contrast-text)] hover:bg-[var(--accent-secondary)] font-medium',
         secondary:
-          'bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)]',
+          'bg-[var(--bg-card)] text-[var(--text-highlight)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-hover)]',
         outline:
           'border border-[var(--border-subtle)] bg-transparent hover:bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[var(--border-hover)]',
         ghost:
           'hover:bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-highlight)]',
-        link: 'text-[var(--text-primary)] underline-offset-4 hover:underline',
-        pill: 'rounded-[2px] bg-[var(--accent-primary)] text-[var(--accent-contrast-text)] hover:bg-[var(--accent-secondary)] font-semibold shadow-sm',
-        pillOutline:
-          'rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:text-[var(--text-highlight)]',
+        link: 'text-[var(--accent-text)] underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-5 py-2 text-sm',
-        sm: 'h-8 rounded-md px-3 text-xs',
-        lg: 'h-11 rounded-md px-8 text-base',
-        pill: 'h-10 px-6 py-2 text-xs md:text-sm',
-        icon: 'h-9 w-9 rounded-full',
+        default: 'min-h-[44px] px-5 py-2.5 text-sm',
+        sm: 'min-h-[38px] px-3.5 py-2 text-xs',
+        lg: 'min-h-[48px] px-7 py-3 text-base',
+        icon: 'h-11 w-11 rounded-[6px]',
       },
     },
     defaultVariants: {

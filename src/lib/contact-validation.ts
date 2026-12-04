@@ -1,10 +1,11 @@
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_EMAIL_LENGTH = 254;
+const MAX_NOTE_LENGTH = 1000;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_REQUESTS = 5;
 
 export type ValidationResult =
-  | { ok: true; isBot: false; email: string }
+  | { ok: true; isBot: false; email: string; note?: string }
   | { ok: true; isBot: true }
   | { ok: false; error: string };
 
@@ -27,7 +28,21 @@ export function validateContactPayload(body: unknown): ValidationResult {
     return { ok: false, error: 'Please provide a valid email address.' };
   }
 
-  return { ok: true, isBot: false, email };
+  let note: string | undefined;
+  if (record.note !== undefined && record.note !== null) {
+    if (typeof record.note !== 'string') {
+      return { ok: false, error: 'Message must be plain text.' };
+    }
+    const trimmedNote = record.note.trim();
+    if (trimmedNote.length > MAX_NOTE_LENGTH) {
+      return { ok: false, error: `Message must be ${MAX_NOTE_LENGTH} characters or fewer.` };
+    }
+    if (trimmedNote.length > 0) {
+      note = trimmedNote;
+    }
+  }
+
+  return { ok: true, isBot: false, email, note };
 }
 
 interface Bucket {

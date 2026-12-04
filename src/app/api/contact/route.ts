@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, validateContactPayload } from '@/lib/contact-validation';
 
-const MAX_BODY_BYTES = 2048;
+const MAX_BODY_BYTES = 4096;
 
 export async function POST(req: NextRequest) {
   const accessKey = process.env.WEB3FORMS_ACCESS_KEY;
@@ -48,6 +48,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true }, { status: 200 });
   }
 
+  const messageText = validation.note
+    ? `Visitor email: ${validation.email}\n\nNote:\n${validation.note}`
+    : `Hello Ujjwal,\n\nA visitor has reached out via your portfolio contact form:\nEmail: ${validation.email}\n\nYou can reply directly to this email to connect with them.`;
+
   try {
     const upstream = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
@@ -59,7 +63,7 @@ export async function POST(req: NextRequest) {
         access_key: accessKey,
         email: validation.email,
         subject: `Portfolio Contact from ${validation.email}`,
-        message: `Hello Ujjwal,\n\nA visitor has reached out via your portfolio contact form:\nEmail: ${validation.email}\n\nYou can reply directly to this email to connect with them.`,
+        message: messageText,
         from_name: 'Portfolio Contact Form',
       }),
       signal: AbortSignal.timeout(10000),

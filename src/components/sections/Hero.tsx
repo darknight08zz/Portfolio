@@ -1,24 +1,23 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import { ArrowDown } from 'lucide-react';
-import {
-  animate,
-  createAnimatable,
-  createScope,
-  createTimeline,
-  cubicBezier,
-  onScroll,
-  splitText,
-  stagger,
-} from 'animejs';
-import { InteractiveKnot3D } from '@/components/ui/InteractiveKnot3D';
-import { hasFinePointer, prefersReducedMotion } from '@/lib/lenis';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { createAnimatable, createScope, createTimeline, cubicBezier, splitText, stagger } from 'animejs';
+import ProfileCard from '@/components/ui/ProfileCard';
+import { buttonVariants } from '@/components/ui/button';
+import { hasFinePointer, prefersReducedMotion, scrollToHash } from '@/lib/lenis';
 
 export function Hero() {
   const rootRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const ctaRef = useRef<HTMLAnchorElement>(null);
+  const [mounted, setMounted] = useState(false);
+  const { resolvedTheme } = useTheme();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -27,171 +26,160 @@ export function Hero() {
     const reduce = prefersReducedMotion();
     const finePointer = hasFinePointer();
 
+    let loopTimer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+
     const scope = createScope({ root }).add(() => {
-      const easeOut = cubicBezier(0.16, 1, 0.3, 1);
-      const easeBounce = cubicBezier(0.34, 1.36, 0.64, 1);
-      const styles = getComputedStyle(document.documentElement);
-      const accentHex = styles.getPropertyValue('--accent-primary').trim() || '#243AD8';
-      const inkHex = styles.getPropertyValue('--text-highlight').trim() || '#141513';
+      if (!reduce) {
+        const easeOut = cubicBezier(0.16, 1, 0.3, 1);
+        const easeBounce = cubicBezier(0.34, 1.36, 0.64, 1);
+        const styles = getComputedStyle(document.documentElement);
+        const accentHex = styles.getPropertyValue('--accent-primary').trim() || '#1D35D4';
+        const inkHex = styles.getPropertyValue('--text-highlight').trim() || '#141513';
 
-      const splitter = splitText('.hero-split-title', {
-        chars: { wrap: 'clip' },
-      });
-
-      splitter.chars.forEach((c: HTMLElement) => {
-        c.style.webkitTextStroke = `1.5px ${accentHex}`;
-      });
-
-      const tl = createTimeline({
-        defaults: { ease: easeOut },
-      });
-
-      let loopTimer: ReturnType<typeof setTimeout> | null = null;
-      let cancelled = false;
-
-      const clearCharStyles = () => {
-        splitter.chars.forEach((c: HTMLElement) => {
-          c.style.color = '';
-          c.style.webkitTextStroke = '';
+        const splitter = splitText('.hero-split-title', {
+          chars: { wrap: 'clip' },
         });
-      };
 
-      const addTitleReveal = (
-        targetTl: ReturnType<typeof createTimeline>,
-        ink: string,
-        opts: { riseY: string; riseDur: number; fillDur: number; staggerMs: number; riseOffset: string; fillOffset: string; periodFrom: number; periodDur: number; periodEase: typeof easeOut }
-      ) => {
-        targetTl
-          .add(
-            splitter.chars,
-            {
-              y: [opts.riseY, '0%'],
-              color: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'],
-              opacity: [0, 1],
-              duration: opts.riseDur,
-              delay: stagger(opts.staggerMs),
-            },
-            opts.riseOffset
-          )
-          .add(
-            splitter.chars,
-            {
-              color: ['rgba(0, 0, 0, 0)', ink],
-              duration: opts.fillDur,
-              delay: stagger(opts.staggerMs),
-              onComplete: () => {
-                clearCharStyles();
-                scheduleTitleLoop();
-              },
-            },
-            opts.fillOffset
-          )
-          .add(
-            '.hero-period',
-            { scale: [opts.periodFrom, 1], duration: opts.periodDur, ease: opts.periodEase },
-            opts.fillOffset
-          );
-      };
+        splitter.chars.forEach((c: HTMLElement) => {
+          c.style.webkitTextStroke = `1.5px ${accentHex}`;
+        });
 
-      const scheduleTitleLoop = () => {
-        if (cancelled) return;
-        loopTimer = setTimeout(() => {
-          if (cancelled) return;
-          if (document.hidden) {
-            scheduleTitleLoop();
-            return;
-          }
-
-          const liveStyles = getComputedStyle(document.documentElement);
-          const liveAccent = liveStyles.getPropertyValue('--accent-primary').trim() || '#243AD8';
-          const liveInk = liveStyles.getPropertyValue('--text-highlight').trim() || '#141513';
-          const easeFlow = cubicBezier(0.22, 1, 0.36, 1);
-
+        const clearCharStyles = () => {
           splitter.chars.forEach((c: HTMLElement) => {
-            c.style.webkitTextStroke = `1.5px ${liveAccent}`;
+            c.style.color = '';
+            c.style.webkitTextStroke = '';
           });
+        };
 
-          const loopTl = createTimeline({ defaults: { ease: easeFlow } }).add(splitter.chars, {
-            y: reduce ? ['0%', '-24%'] : ['0%', '-105%'],
-            color: [liveInk, 'rgba(0, 0, 0, 0)'],
-            opacity: [1, 0],
-            duration: reduce ? 340 : 460,
-            delay: stagger(reduce ? 24 : 38),
-            ease: 'inOut(2)',
-          });
+        const addTitleReveal = (
+          targetTl: ReturnType<typeof createTimeline>,
+          ink: string,
+          opts: {
+            riseY: string;
+            riseDur: number;
+            fillDur: number;
+            staggerMs: number;
+            riseOffset: string;
+            fillOffset: string;
+            periodFrom: number;
+            periodDur: number;
+            periodEase: typeof easeOut;
+          }
+        ) => {
+          targetTl
+            .add(
+              splitter.chars,
+              {
+                y: [opts.riseY, '0%'],
+                color: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'],
+                opacity: [0, 1],
+                duration: opts.riseDur,
+                delay: stagger(opts.staggerMs),
+              },
+              opts.riseOffset
+            )
+            .add(
+              splitter.chars,
+              {
+                color: ['rgba(0, 0, 0, 0)', ink],
+                duration: opts.fillDur,
+                delay: stagger(opts.staggerMs),
+                onComplete: () => {
+                  clearCharStyles();
+                  scheduleTitleLoop();
+                },
+              },
+              opts.fillOffset
+            )
+            .add(
+              '.hero-period',
+              { scale: [opts.periodFrom, 1], duration: opts.periodDur, ease: opts.periodEase },
+              opts.fillOffset
+            );
+        };
 
-          addTitleReveal(loopTl, liveInk, {
-            riseY: reduce ? '24%' : '105%',
-            riseDur: reduce ? 420 : 680,
-            fillDur: reduce ? 420 : 620,
-            staggerMs: reduce ? 24 : 38,
-            riseOffset: '-=180',
-            fillOffset: '-=340',
-            periodFrom: 0.5,
-            periodDur: 420,
-            periodEase: reduce ? easeFlow : easeBounce,
-          });
-        }, 5000);
-      };
+        const scheduleTitleLoop = () => {
+          if (cancelled) return;
+          loopTimer = setTimeout(() => {
+            if (cancelled) return;
+            if (document.hidden) {
+              scheduleTitleLoop();
+              return;
+            }
 
-      tl.add('.hero-rail-divider', {
-        scaleY: [0, 1],
-        duration: reduce ? 260 : 550,
-      });
+            const liveStyles = getComputedStyle(document.documentElement);
+            const liveAccent = liveStyles.getPropertyValue('--accent-primary').trim() || '#1D35D4';
+            const liveInk = liveStyles.getPropertyValue('--text-highlight').trim() || '#141513';
+            const easeFlow = cubicBezier(0.22, 1, 0.36, 1);
 
-      addTitleReveal(tl, inkHex, {
-        riseY: reduce ? '20%' : '105%',
-        riseDur: reduce ? 260 : 480,
-        fillDur: reduce ? 240 : 420,
-        staggerMs: reduce ? 10 : 22,
-        riseOffset: '-=240',
-        fillOffset: '-=280',
-        periodFrom: 0,
-        periodDur: 260,
-        periodEase: reduce ? easeOut : easeBounce,
-      });
+            splitter.chars.forEach((c: HTMLElement) => {
+              c.style.webkitTextStroke = `1.5px ${liveAccent}`;
+            });
 
-      tl.add(
-          '.hero-stagger',
+            const loopTl = createTimeline({ defaults: { ease: easeFlow } }).add(splitter.chars, {
+              y: ['0%', '-105%'],
+              color: [liveInk, 'rgba(0, 0, 0, 0)'],
+              opacity: [1, 0],
+              duration: 460,
+              delay: stagger(38),
+              ease: 'inOut(2)',
+            });
+
+            addTitleReveal(loopTl, liveInk, {
+              riseY: '105%',
+              riseDur: 680,
+              fillDur: 620,
+              staggerMs: 38,
+              riseOffset: '-=180',
+              fillOffset: '-=340',
+              periodFrom: 0.5,
+              periodDur: 420,
+              periodEase: easeBounce,
+            });
+          }, 5000);
+        };
+
+        const tl = createTimeline({ defaults: { ease: easeOut } });
+
+        tl.add('.hero-rail-divider', {
+          scaleY: [0, 1],
+          duration: 480,
+        });
+
+        addTitleReveal(tl, inkHex, {
+          riseY: '105%',
+          riseDur: 480,
+          fillDur: 420,
+          staggerMs: 22,
+          riseOffset: '-=240',
+          fillOffset: '-=280',
+          periodFrom: 0,
+          periodDur: 260,
+          periodEase: easeBounce,
+        });
+
+        tl.add(
+          '.hero-entrance',
           {
-            y: reduce ? [4, 0] : [12, 0],
-            opacity: [0, 1],
-            duration: reduce ? 240 : 420,
-            delay: stagger(reduce ? 20 : 45),
+            y: [12, 0],
+            opacity: [0.85, 1],
+            duration: 460,
+            delay: stagger(55),
           },
           '-=220'
-        )
-        .add(
-          '.hero-knot-stage',
-          {
-            scale: reduce ? [0.98, 1] : [0.94, 1],
-            opacity: [0, 1],
-            duration: reduce ? 280 : 620,
-          },
-          '-=280'
         );
+      }
 
-      animate('.hero-title-scroll-wrap', {
-        y: reduce ? [0, -10] : [0, -28],
-        opacity: [1, 0.45],
-        ease: 'linear',
-        autoplay: onScroll({
-          target: root,
-          enter: 'top top',
-          leave: 'bottom top',
-          sync: 0.25,
-        }),
-      });
-
-      if (finePointer && titleRef.current && ctaRef.current) {
+      if (finePointer && !reduce && titleRef.current && ctaRef.current) {
         const titleAnim = createAnimatable(titleRef.current, {
-          x: 420,
-          y: 420,
+          x: 380,
+          y: 380,
           ease: 'out(3)',
         });
         const ctaAnim = createAnimatable(ctaRef.current, {
-          x: 240,
-          y: 240,
+          x: 220,
+          y: 220,
           ease: 'out(3)',
         });
 
@@ -199,17 +187,17 @@ export function Hero() {
           const rect = root.getBoundingClientRect();
           const nx = (e.clientX - rect.left) / rect.width - 0.5;
           const ny = (e.clientY - rect.top) / rect.height - 0.5;
-          titleAnim.x(nx * -16);
-          titleAnim.y(ny * -10);
+          titleAnim.x(nx * -8);
+          titleAnim.y(ny * -5);
         };
 
         const onCtaMove = (e: PointerEvent) => {
           if (!ctaRef.current) return;
           const r = ctaRef.current.getBoundingClientRect();
-          const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
-          const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
-          ctaAnim.x(Math.max(-8, Math.min(8, dx)));
-          ctaAnim.y(Math.max(-6, Math.min(6, dy)));
+          const dx = (e.clientX - (r.left + r.width / 2)) * 0.14;
+          const dy = (e.clientY - (r.top + r.height / 2)) * 0.18;
+          ctaAnim.x(Math.max(-6, Math.min(6, dx)));
+          ctaAnim.y(Math.max(-5, Math.min(5, dy)));
         };
 
         const onCtaLeave = () => {
@@ -228,137 +216,179 @@ export function Hero() {
           ctaEl.removeEventListener('pointerleave', onCtaLeave);
         };
       }
-      return () => {
-        cancelled = true;
-        if (loopTimer) clearTimeout(loopTimer);
-      };
+      return undefined;
     });
 
-    return () => scope.revert();
+    return () => {
+      cancelled = true;
+      if (loopTimer) clearTimeout(loopTimer);
+      scope.revert();
+    };
   }, []);
+
+  const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
+    scrollToHash(href);
+  };
+
+  const isDark = mounted && resolvedTheme === 'dark';
 
   return (
     <section
       ref={rootRef}
       id="home"
-      className="relative min-h-[100svh] w-full pt-[64px] bg-transparent overflow-x-clip"
+      className="relative w-full pt-[68px] bg-transparent overflow-x-clip"
     >
-      {/* Swiss 26% / 74% Asymmetric Split-Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-[26%_74%] min-h-[calc(100svh-64px)] w-full">
-        {/* LEFT COLUMN: Warm Linen Rail */}
-        <div className="relative z-10 flex flex-col justify-between px-6 sm:px-8 lg:px-10 py-8 lg:py-10 bg-transparent">
-          {/* Animated 1px Split Seam */}
+      <div className="max-w-[1360px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(250px,28%)_minmax(0,1fr)] min-h-[calc(100svh-68px)]">
+        {/* LEFT COLUMN (Desktop rail; ordered below main intro on mobile/tablet so H1 + CTA stay above the fold) */}
+        <div className="order-2 lg:order-1 relative z-10 flex flex-col justify-between gap-8 px-5 sm:px-8 lg:px-10 py-8 lg:py-12 border-t lg:border-t-0 border-[var(--border-subtle)]">
           <span
             aria-hidden="true"
             className="hero-rail-divider hidden lg:block absolute right-0 top-0 bottom-0 w-[1px] bg-[var(--border-subtle)] origin-top"
           />
 
-          {/* Top Role Kicker */}
-          <span className="hero-stagger font-mono text-[10px] sm:text-[11px] tracking-[0.16em] uppercase text-[var(--text-secondary)]">
-            Software Engineer &amp; Frontend
-          </span>
+          <div className="hidden lg:block hero-entrance">
+            <span className="font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
+              Software Engineer &amp; Frontend
+            </span>
+          </div>
 
-          {/* Dual-Tone Expressive Subhead */}
-          <div className="hero-stagger my-10 lg:my-0 lg:pt-36">
+          <div className="hero-entrance hidden lg:block my-auto">
             <div className="flex items-start gap-2.5">
-              <span className="font-mono text-base font-semibold text-[var(--accent-primary)] leading-none mt-1 select-none">
+              <span
+                aria-hidden="true"
+                className="font-mono text-base font-semibold text-[var(--accent-text)] leading-none mt-1 select-none"
+              >
                 +
               </span>
-              <p className="text-base sm:text-lg leading-snug">
+              <p className="text-lg leading-snug">
                 <span className="block font-body font-medium text-[var(--text-highlight)]">
                   Building typed, low-latency
                 </span>
-                <span className="block font-serif italic text-[1.3em] text-[var(--text-secondary)] mt-0.5">
+                <span className="block font-serif italic text-[1.25em] text-[var(--text-secondary)] mt-0.5">
                   web &amp; distributed software.
                 </span>
               </p>
             </div>
           </div>
 
-          {/* Bottom-Left Availability & Engineering Telemetry */}
-          <div className="hero-stagger space-y-3 pt-6 border-t lg:border-t-0 border-[var(--border-subtle)]">
-            <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-[2px] bg-[var(--bg-card)]/90 border border-[var(--accent-primary)]/40 shadow-sm">
-              <span className="relative flex h-2.5 w-2.5 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-60" />
+          <div className="hero-entrance space-y-3">
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-[4px] bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+              <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-50" />
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--accent-primary)]" />
               </span>
-              <span className="font-mono text-xs sm:text-[13px] tracking-[0.08em] uppercase text-[var(--text-highlight)] font-bold">
-                Open to Roles &amp; Internships
+              <span className="font-mono text-xs tracking-[0.06em] uppercase text-[var(--text-highlight)] font-semibold">
+                Open to SDE &amp; Internships
               </span>
             </div>
-            <p className="font-mono text-[11px] text-[var(--text-secondary)] leading-relaxed">
+            <p className="font-mono text-xs text-[var(--text-secondary)] leading-relaxed">
               900+ LeetCode · 800+ Streak · 9.16 CGPA
             </p>
           </div>
         </div>
 
-        {/* RIGHT STAGE: Warm Travertine Gallery Surface */}
-        <div className="relative z-20 flex flex-col justify-between px-6 sm:px-10 lg:px-12 py-8 lg:py-10 bg-[color-mix(in_srgb,var(--bg-secondary)_76%,transparent)]">
-          {/* Subtle Outlined Wireframe Typography Backdrop */}
-          <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-            <span className="outline-watermark select-none font-display text-[clamp(5rem,14vw,13rem)] leading-none tracking-[-0.04em] uppercase absolute right-4 bottom-16 opacity-70 whitespace-nowrap">
-              Engineer
+        {/* RIGHT STAGE: Primary Identity, Multi-Layer 3D Portrait & Actions */}
+        <div className="order-1 lg:order-2 relative z-20 flex flex-col justify-between gap-8 px-5 sm:px-8 lg:px-12 py-8 lg:py-12 bg-[color-mix(in_srgb,var(--bg-secondary)_72%,transparent)]">
+          {/* Top Metadata Bar */}
+          <div className="hero-entrance flex items-center justify-between gap-4">
+            <span className="lg:hidden font-mono text-xs tracking-[0.12em] uppercase text-[var(--text-secondary)]">
+              Software Engineer &amp; Frontend
             </span>
           </div>
 
-          {/* Top-Right Micro Label */}
-          <div className="relative z-10 flex items-center justify-between lg:justify-end">
-            <span className="hero-stagger font-mono text-[10px] sm:text-[11px] tracking-[0.16em] uppercase text-[var(--text-secondary)]">
-              Portfolio — 2026
-            </span>
-          </div>
-
-          {/* Monumental Crossing Display Headline + Interactive 3D Knot */}
-          <div className="relative my-auto py-8 lg:py-4 flex flex-col justify-center">
-            <div className="hero-title-scroll-wrap">
+          {/* Display Headline + Multi-Layer 3D Animated Portrait */}
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.05fr)_auto] items-center gap-8 lg:gap-10 my-auto">
+            <div className="hero-entrance space-y-5">
               <h1
                 ref={titleRef}
                 aria-label="Ujjwal Prajapati"
-                className="relative z-20 font-display font-[800] text-[clamp(2rem,6.4vw,6.2rem)] leading-[0.95] tracking-[-0.04em] text-[var(--text-highlight)] lg:-ml-[26%] xl:-ml-[24%] whitespace-nowrap select-none pointer-events-none"
+                className="font-display font-[800] text-[clamp(2.5rem,5.2vw,4.65rem)] leading-[0.98] tracking-[-0.03em] text-[var(--text-highlight)]"
               >
-                <span className="hero-split-title inline-block">Ujjwal Prajapati</span>
+                <span className="hero-split-title">Ujjwal Prajapati</span>
                 <span
                   aria-hidden="true"
-                  className="hero-period inline-block w-[0.15em] h-[0.15em] bg-[var(--accent-primary)] ml-1.5 align-baseline origin-bottom-left"
+                  className="hero-period inline-block w-[0.16em] h-[0.16em] bg-[var(--accent-primary)] ml-1.5 align-baseline origin-bottom-left"
                 />
               </h1>
+
+              {/* Mobile/Tablet subhead directly under name for immediate above-the-fold clarity */}
+              <p className="lg:hidden text-base sm:text-lg leading-snug max-w-md">
+                <span className="font-body font-medium text-[var(--text-highlight)]">
+                  Building typed, low-latency{' '}
+                </span>
+                <span className="font-serif italic text-[1.18em] text-[var(--text-secondary)]">
+                  web &amp; distributed software.
+                </span>
+              </p>
+
+              {/* Primary & Secondary CTAs */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <a
+                  ref={ctaRef}
+                  href="#projects"
+                  onClick={(e) => handleAnchorClick(e, '#projects')}
+                  data-cursor-label="Work"
+                  className={buttonVariants({ variant: 'default', size: 'default' })}
+                >
+                  <span>Explore my work</span>
+                  <ArrowDown className="w-4 h-4" />
+                </a>
+                <a
+                  href="/resume.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-cursor-label="Resume"
+                  className={buttonVariants({ variant: 'secondary', size: 'default' })}
+                >
+                  <span>Download Resume</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </a>
+              </div>
             </div>
 
-            {/* Interactive 3D Sculptural Focal Object */}
-            <div className="hero-knot-stage relative z-10 lg:self-end lg:w-[62%] xl:w-[56%] mt-4 lg:-mt-10">
-              <InteractiveKnot3D />
+            <div className="hero-entrance flex justify-center xl:justify-end">
+              <ProfileCard
+                avatarUrl="/Ujjwal_Profile_photo.jpeg"
+                miniAvatarUrl="/Ujjwal_Profile_photo.jpeg"
+                name="Ujjwal Prajapati"
+                title="B.Tech CSE · XIM '27"
+                handle="darknight08zz"
+                handleHref="https://github.com/darknight08zz"
+                status="Available for SDE"
+                statusColor={isDark ? '#758EFF' : '#1D35D4'}
+                contactText="Reach out"
+                onContactClick={() => scrollToHash('#contact')}
+                theme={isDark ? 'dark' : 'light'}
+                radius={8}
+                holo={0.65}
+                glare={0.55}
+                tiltStrength={10}
+                parallax={7}
+                intro
+              />
             </div>
           </div>
 
-          {/* Bottom Stage Bar: Location & Magnetic Rectangular CTA */}
-          <div className="hero-stagger flex flex-col sm:flex-row sm:items-end justify-between gap-6 pt-4">
+          {/* Bottom Stage Metadata */}
+          <div className="hero-entrance flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-4 border-t border-[var(--border-subtle)]">
             <div>
-              <span className="block font-mono text-[10px] tracking-[0.14em] uppercase text-[var(--text-muted)] mb-1">
+              <span className="block font-mono text-xs tracking-[0.1em] uppercase text-[var(--text-muted)] mb-0.5">
                 Based in
               </span>
-              <p className="font-body text-xs sm:text-sm font-medium text-[var(--text-highlight)]">
-                India · XIM &apos;27, building everywhere.
+              <p className="font-body text-sm font-medium text-[var(--text-highlight)]">
+                Bhubaneswar, India · XIM &apos;27.
               </p>
             </div>
 
-            <div className="flex flex-col sm:items-end gap-2">
-              <a
-                ref={ctaRef}
-                href="#projects"
-                data-cursor-label="Work"
-                className="group inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-[2px] bg-[var(--accent-primary)] hover:bg-[var(--accent-secondary)] text-[var(--accent-contrast-text)] font-body text-xs sm:text-sm font-medium tracking-wide transition-colors shadow-sm"
-              >
-                <span>Explore my work</span>
-                <ArrowDown className="w-4 h-4 transition-transform duration-200 group-hover:translate-y-0.5" />
-              </a>
-              <a
-                href="#contact"
-                className="swiss-link-sweep font-body text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-highlight)] transition-colors inline-flex items-center gap-1"
-              >
-                <span>Have a project in mind?</span>
-                <span className="font-mono">↗</span>
-              </a>
-            </div>
+            <a
+              href="#contact"
+              onClick={(e) => handleAnchorClick(e, '#contact')}
+              className="swiss-link-sweep font-body text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)] transition-colors inline-flex items-center gap-1.5 min-h-[40px] self-start sm:self-auto"
+            >
+              <span>Have a project or role in mind?</span>
+              <span className="font-mono" aria-hidden="true">↗</span>
+            </a>
           </div>
         </div>
       </div>

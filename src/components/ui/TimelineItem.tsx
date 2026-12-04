@@ -1,8 +1,6 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
-import { useReveal } from '@/hooks/useReveal';
 import { FileText, Circle } from 'lucide-react';
 
 export interface TimelineItemProps {
@@ -28,83 +26,73 @@ export const TimelineItem = ({
   link,
   isLast = false,
 }: TimelineItemProps) => {
-  const { ref, inView } = useReveal();
   const displayDate = date || year || '';
 
-  // Combine single description into bullets if bullets is empty
-  const bulletItems = bullets.length > 0 
-    ? bullets 
-    : description 
-      ? [description] 
-      : [];
+  const bulletItems =
+    bullets.length > 0 ? bullets : description ? [description] : [];
 
   return (
-    <div ref={ref} className="relative pl-12 md:pl-16 pb-12 last:pb-0">
+    <article className="relative pl-12 md:pl-16 pb-10 last:pb-0">
       {/* Vertical Spine Line */}
       {!isLast && (
-        <div className="absolute left-[17px] md:left-[21px] top-6 bottom-0 w-[1px] bg-[var(--border-subtle)]" />
+        <div
+          aria-hidden="true"
+          className="absolute left-[17px] md:left-[21px] top-6 bottom-0 w-[1px] bg-[var(--border-subtle)]"
+        />
       )}
 
-      {/* Minimal Node with Icon */}
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={inView ? { scale: 1 } : {}}
-        transition={{ duration: 0.35, ease: 'backOut' }}
-        className="absolute left-0 top-1 w-9 h-9 md:w-10 md:h-10 rounded-full bg-[var(--bg-card)] border border-[var(--border-hover)] flex items-center justify-center text-[var(--text-primary)] shadow-md z-10"
+      {/* Node Icon */}
+      <div
+        aria-hidden="true"
+        className="absolute left-0 top-0.5 w-9 h-9 md:w-11 md:h-11 rounded-full bg-[var(--bg-card)] border border-[var(--border-hover)] flex items-center justify-center text-[var(--accent-text)] z-10"
       >
-        {icon || <Circle className="w-3.5 h-3.5 fill-[var(--text-primary)]" />}
-      </motion.div>
+        {icon || <Circle className="w-3.5 h-3.5 fill-current" />}
+      </div>
 
       {/* Content Block */}
-      <motion.div
-        initial={{ opacity: 0, x: 14 }}
-        animate={inView ? { opacity: 1, x: 0 } : {}}
-        transition={{ duration: 0.45 }}
-        className="flex flex-col"
-      >
-        {/* Title & Date Row */}
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-1">
+      <div className="flex flex-col p-5 sm:p-6 rounded-[6px] bg-[var(--bg-card)] border border-[var(--border-subtle)]">
+        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 mb-1">
           <h3 className="font-display font-[700] text-lg md:text-xl text-[var(--text-highlight)]">
             {title}
           </h3>
-          <span className="font-mono text-xs text-[var(--text-muted)] tracking-wider">
+          <span className="font-mono text-xs text-[var(--text-muted)] tracking-wider shrink-0">
             {displayDate}
           </span>
         </div>
 
-        {/* Company / Subtitle */}
-        <p className="font-body font-[500] text-sm text-[var(--text-secondary)] mb-3">
+        <p className="font-body font-medium text-sm text-[var(--text-secondary)] mb-4">
           {subtitle}
         </p>
 
-        {/* Bullet Points */}
         {bulletItems.length > 0 && (
-          <ul className="space-y-1.5 font-body font-[300] text-xs md:text-sm text-[var(--text-secondary)] leading-relaxed">
+          <ul className="space-y-2 font-body font-normal text-sm text-[var(--text-secondary)] leading-relaxed max-w-[65ch]">
             {bulletItems.map((bullet, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="mt-1.5 w-1 h-1 rounded-full bg-[var(--accent-grayscale-teal)] shrink-0" />
+              <li key={idx} className="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="mt-2 w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] shrink-0"
+                />
                 <span>{bullet}</span>
               </li>
             ))}
           </ul>
         )}
 
-        {/* Optional Completion Link / Certificate */}
         {link && (
-          <div className="mt-3">
+          <div className="mt-4 pt-3 border-t border-[var(--border-subtle)]">
             <a
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--accent-grayscale-teal)] transition-colors"
+              className="inline-flex items-center gap-2 min-h-[38px] px-3 py-1.5 rounded-[4px] border border-[var(--border-subtle)] hover:border-[var(--border-hover)] bg-[var(--bg-secondary)] text-xs font-mono text-[var(--text-highlight)] hover:text-[var(--accent-text)] transition-colors"
             >
-              <FileText className="w-3.5 h-3.5 text-[var(--accent-grayscale-teal)]" />
+              <FileText className="w-3.5 h-3.5 text-[var(--accent-text)]" aria-hidden="true" />
               <span>{link.label}</span>
-              <span>↗</span>
+              <span aria-hidden="true">↗</span>
             </a>
           </div>
         )}
-      </motion.div>
-    </div>
+      </div>
+    </article>
   );
 };

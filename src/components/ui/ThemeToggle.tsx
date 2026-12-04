@@ -17,15 +17,16 @@ export function ThemeToggle() {
   if (!mounted) {
     return (
       <button
+        type="button"
         aria-label="Toggle theme"
-        className="p-2 rounded-md w-9 h-9 flex items-center justify-center text-[var(--text-primary)]"
+        className="w-11 h-11 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-card)] flex items-center justify-center text-[var(--text-primary)]"
       >
         <span className="sr-only">Toggle theme</span>
       </button>
     );
   }
 
-  const currentTheme = resolvedTheme || theme || "dark";
+  const currentTheme = resolvedTheme || theme || "light";
   const isDark = currentTheme === "dark";
   const newTheme = isDark ? "light" : "dark";
 
@@ -52,16 +53,12 @@ export function ThemeToggle() {
       });
     }).ready;
 
-    const { top, left } = ref.current.getBoundingClientRect();
-    const x = left;
-    const y = top;
-    const right = window.innerWidth - left;
-    const bottom = window.innerHeight - top;
-    // Calculates the radius of circle that can cover the screen
-    const maxRadius = Math.hypot(
-      Math.max(left, right),
-      Math.max(top, bottom)
-    );
+    const rect = ref.current.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const right = window.innerWidth - x;
+    const bottom = window.innerHeight - y;
+    const maxRadius = Math.hypot(Math.max(x, right), Math.max(y, bottom));
 
     document.documentElement.animate(
       {
@@ -71,7 +68,7 @@ export function ThemeToggle() {
         ],
       },
       {
-        duration: 500,
+        duration: 450,
         easing: "ease-in-out",
         pseudoElement: "::view-transition-new(root)",
       }
@@ -81,11 +78,12 @@ export function ThemeToggle() {
   return (
     <button
       ref={ref}
+      type="button"
       onClick={toggleDarkMode}
       aria-label={`Switch to ${newTheme} mode`}
-      className="p-2 rounded-md hover:bg-[var(--bg-secondary)] text-[var(--text-primary)] transition-colors flex items-center justify-center w-9 h-9"
+      className="w-11 h-11 rounded-[6px] border border-[var(--border-subtle)] hover:border-[var(--border-hover)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-highlight)] transition-colors flex items-center justify-center"
     >
-      {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+      {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
     </button>
   );
 }

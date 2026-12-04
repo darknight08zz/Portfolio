@@ -1,52 +1,15 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState } from 'react';
 import { ArrowRight, Github, Linkedin, Code, Mail, Check, MapPin, Briefcase, Loader2, AlertCircle } from 'lucide-react';
-import { animate, createScope, onScroll } from 'animejs';
-import { useReveal } from '@/hooks/useReveal';
-import { prefersReducedMotion } from '@/lib/lenis';
+import { scrollToHash } from '@/lib/lenis';
 
 export function Contact() {
-  const { ref, inView } = useReveal();
-  const footerRef = useRef<HTMLElement>(null);
   const [email, setEmail] = useState('');
+  const [note, setNote] = useState('');
   const [botcheck, setBotcheck] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    const root = footerRef.current;
-    if (!root) return;
-    const reduce = prefersReducedMotion();
-
-    const scope = createScope({ root }).add(() => {
-      animate('.contact-scroll-headline', {
-        y: reduce ? [10, 0] : [28, 0],
-        opacity: [0.3, 1],
-        ease: 'linear',
-        autoplay: onScroll({
-          target: root,
-          enter: 'bottom top',
-          leave: 'bottom bottom',
-          sync: 0.25,
-        }),
-      });
-
-      animate('.contact-scroll-rule', {
-        scaleX: [0, 1],
-        ease: 'linear',
-        autoplay: onScroll({
-          target: root,
-          enter: 'bottom top',
-          leave: 'center center',
-          sync: 0.25,
-        }),
-      });
-    });
-
-    return () => scope.revert();
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,230 +23,234 @@ export function Contact() {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: trimmed, botcheck }),
+        body: JSON.stringify({ email: trimmed, note: note.trim(), botcheck }),
       });
 
       const data = (await response.json()) as { success?: boolean; message?: string };
 
       if (response.ok && data.success) {
         setStatus('success');
-        setMessage("Message sent! I'll get back to you shortly.");
+        setMessage("Message sent. I'll get back to you shortly.");
         setEmail('');
+        setNote('');
         setBotcheck('');
-        setTimeout(() => {
-          setStatus('idle');
-          setMessage('');
-        }, 5000);
       } else {
         setStatus('error');
-        setMessage(data.message || 'Something went wrong. Please try again.');
-        setTimeout(() => {
-          setStatus('idle');
-          setMessage('');
-        }, 5000);
+        setMessage(data.message || 'Unable to send right now. Please email prajapatiu0802@gmail.com directly.');
       }
     } catch {
       setStatus('error');
-      setMessage('Failed to send. Please email prajapatiu0802@gmail.com directly.');
-      setTimeout(() => {
-        setStatus('idle');
-        setMessage('');
-      }, 5000);
+      setMessage('Network error. Please email prajapatiu0802@gmail.com directly.');
     }
   };
 
   const navLinks = [
     { name: 'Home', href: '#home' },
-    { name: 'Work', href: '#projects' },
+    { name: 'Projects', href: '#projects' },
     { name: 'About', href: '#about' },
+    { name: 'Skills', href: '#skills' },
     { name: 'Experience', href: '#experience' },
     { name: 'Contact', href: '#contact' },
   ];
 
+  const handleFooterAnchor = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
+    scrollToHash(href);
+  };
+
   return (
     <footer
-      ref={(el) => {
-        (ref as React.MutableRefObject<HTMLElement | null>).current = el;
-        footerRef.current = el;
-      }}
       id="contact"
-      className="relative pt-20 pb-12 bg-transparent border-t border-[var(--border-subtle)] overflow-hidden"
+      className="relative py-16 md:py-20 bg-transparent border-t border-[var(--border-subtle)] overflow-x-clip"
     >
-      <div className="relative z-10 w-full px-6 sm:px-8 lg:px-10">
-        <div className="relative grid grid-cols-1 lg:grid-cols-[26%_74%] gap-10 lg:gap-12 pb-16">
-          <span
-            aria-hidden="true"
-            className="contact-scroll-rule absolute left-0 right-0 bottom-0 h-[1px] bg-[var(--border-subtle)] origin-left"
-          />
+      <div className="relative z-10 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(250px,28%)_minmax(0,1fr)] gap-10 lg:gap-14 pb-16 border-b border-[var(--border-subtle)]">
           {/* LEFT RAIL */}
           <div className="flex flex-col justify-between gap-6">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              className="flex items-center gap-2.5"
-            >
-              <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)] shrink-0" />
-              <span className="font-mono text-[11px] text-[var(--text-highlight)] tracking-[0.16em] uppercase font-semibold">
-                Get in Touch
-              </span>
-            </motion.div>
+            <span className="font-mono text-xs text-[var(--accent-text)] tracking-[0.12em] uppercase font-semibold">
+              Contact
+            </span>
 
-            <div className="font-serif italic text-2xl sm:text-3xl text-[var(--text-secondary)] select-none leading-snug">
+            <p className="font-serif italic text-2xl sm:text-3xl text-[var(--text-secondary)] leading-snug">
               Open for new <span className="text-[var(--text-highlight)]">opportunities.</span>
-            </div>
+            </p>
           </div>
 
-          {/* RIGHT STAGE: Headline, Form & Social Channels */}
-          <div>
-            <h2
-              className="contact-scroll-headline font-display font-[800] text-[clamp(2.2rem,5vw,4.2rem)] leading-[0.98] tracking-[-0.03em] text-[var(--text-highlight)] mb-4"
-            >
-              Let&apos;s build something{' '}
-              <span className="font-serif italic font-normal">useful</span>
-              <span
-                aria-hidden="true"
-                className="inline-block w-[0.16em] h-[0.16em] bg-[var(--accent-primary)] ml-1.5 align-baseline"
-              />
+          {/* RIGHT STAGE: Headline, Accessible Contact Form & Social Channels */}
+          <div className="min-w-0">
+            <h2 className="font-display font-[800] text-[clamp(2rem,4.4vw,3.6rem)] leading-[1.02] tracking-[-0.03em] text-[var(--text-highlight)] mb-4">
+              Let&apos;s build something useful.
             </h2>
 
-            <motion.p
-              initial={{ opacity: 0, y: 14 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ delay: 0.2 }}
-              className="font-body font-[400] text-sm md:text-base text-[var(--text-secondary)] leading-relaxed mb-8 max-w-xl"
-            >
-              Currently opening my calendar for full-time Software Engineering roles, high-craft frontend challenges, and technical teams who care about excellence.
-            </motion.p>
+            <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed mb-8 max-w-[58ch]">
+              B.Tech CSE student (Class of 2027) looking for full-time Software Engineering, Frontend roles, and internships — reach out if your team is hiring.
+            </p>
 
-            {/* Swiss Email Bar + Social Links */}
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ delay: 0.25 }}
-              className="flex flex-wrap items-center gap-4"
-            >
-              <div className="flex flex-col gap-2 w-full sm:w-[420px]">
-                <form
-                  onSubmit={handleSubmit}
-                  className="flex items-center bg-[var(--bg-card)] border border-[var(--border-subtle)] focus-within:border-[var(--accent-primary)] rounded-[2px] p-1 transition-colors w-full"
-                >
-                  <div className="pl-3 pr-2 text-[var(--text-muted)]">
-                    <Mail className="w-4 h-4" />
+            <div className="flex flex-col lg:flex-row lg:items-start gap-6">
+              <form
+                onSubmit={handleSubmit}
+                className="w-full max-w-[520px] space-y-3"
+              >
+                <input
+                  type="text"
+                  name="botcheck"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  hidden
+                  value={botcheck}
+                  onChange={(e) => setBotcheck(e.target.value)}
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2.5 items-end">
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="block font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5"
+                    >
+                      Your Email
+                    </label>
+                    <div className="flex items-center min-h-[44px] bg-[var(--bg-card)] border border-[var(--border-subtle)] focus-within:border-[var(--accent-text)] rounded-[6px] px-3 transition-colors">
+                      <Mail className="w-4 h-4 text-[var(--text-muted)] shrink-0 mr-2.5" aria-hidden="true" />
+                      <input
+                        id="contact-email"
+                        type="email"
+                        required
+                        maxLength={254}
+                        disabled={status === 'loading'}
+                        placeholder="you@company.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="w-full py-2.5 bg-transparent text-sm font-body text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none disabled:opacity-50"
+                      />
+                    </div>
                   </div>
-                  <input
-                    type="text"
-                    name="botcheck"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    aria-hidden="true"
-                    value={botcheck}
-                    onChange={(e) => setBotcheck(e.target.value)}
-                    className="sr-only"
-                  />
-                  <input
-                    type="email"
-                    required
-                    maxLength={254}
-                    disabled={status === 'loading'}
-                    placeholder="your.email@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-transparent text-xs sm:text-sm font-body text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none disabled:opacity-50"
-                  />
+
                   <button
                     type="submit"
                     disabled={status === 'loading'}
-                    aria-label="Submit email"
                     data-cursor-label="Send"
-                    className="h-10 px-5 rounded-[2px] bg-[var(--accent-primary)] hover:bg-[var(--accent-secondary)] text-[var(--accent-contrast-text)] font-mono text-[11px] uppercase tracking-[0.12em] flex items-center justify-center gap-2 shrink-0 transition-colors disabled:opacity-70"
+                    className="min-h-[44px] px-6 rounded-[6px] bg-[var(--accent-primary)] hover:bg-[var(--accent-secondary)] text-[var(--accent-contrast-text)] font-mono text-xs uppercase tracking-[0.1em] font-semibold inline-flex items-center justify-center gap-2 shrink-0 transition-colors disabled:opacity-70"
                   >
                     {status === 'loading' ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        <span>Sending</span>
+                      </>
                     ) : status === 'success' ? (
-                      <Check className="w-4 h-4" />
-                    ) : status === 'error' ? (
-                      <AlertCircle className="w-4 h-4" />
+                      <>
+                        <Check className="w-4 h-4" aria-hidden="true" />
+                        <span>Sent</span>
+                      </>
                     ) : (
                       <>
                         <span>Send</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       </>
                     )}
                   </button>
-                </form>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-note"
+                    className="block font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5"
+                  >
+                    Brief Note <span className="normal-case tracking-normal text-[var(--text-muted)]">(optional)</span>
+                  </label>
+                  <input
+                    id="contact-note"
+                    type="text"
+                    maxLength={500}
+                    disabled={status === 'loading'}
+                    placeholder="Role, team, or interview details..."
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-[var(--bg-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-text)] rounded-[6px] text-sm font-body text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors disabled:opacity-50"
+                  />
+                </div>
 
                 {message && (
-                  <motion.p
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`text-[11px] font-mono tracking-wide ${
-                      status === 'success' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className={`flex items-center gap-2 text-xs font-mono pt-1 ${
+                      status === 'success'
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-rose-700 dark:text-rose-400'
                     }`}
                   >
-                    {message}
-                  </motion.p>
+                    {status === 'error' && <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                    {status === 'success' && <Check className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                    <span>{message}</span>
+                  </p>
                 )}
-              </div>
+              </form>
 
-              <div className="flex items-center gap-2">
-                <a
-                  href="https://github.com/darknight08zz"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="GitHub Profile"
-                  className="w-10 h-10 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)] flex items-center justify-center transition-colors"
-                >
-                  <Github className="w-4 h-4" />
-                </a>
-                <a
-                  href="https://www.linkedin.com/in/ujjwal-prajapati-34b44b285/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn Profile"
-                  className="w-10 h-10 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)] flex items-center justify-center transition-colors"
-                >
-                  <Linkedin className="w-4 h-4" />
-                </a>
-                <a
-                  href="https://leetcode.com/u/TheUjjwal/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LeetCode Profile"
-                  className="w-10 h-10 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)] flex items-center justify-center transition-colors"
-                >
-                  <Code className="w-4 h-4" />
-                </a>
+              <div className="lg:pt-6">
+                <span className="block font-mono text-xs uppercase tracking-[0.08em] text-[var(--text-muted)] mb-1.5 lg:hidden">
+                  Profiles
+                </span>
+                <div className="flex items-center gap-2.5">
+                  <a
+                    href="https://github.com/darknight08zz"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="GitHub Profile"
+                    className="w-11 h-11 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:border-[var(--border-hover)] flex items-center justify-center transition-colors"
+                  >
+                    <Github className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                  <a
+                    href="https://www.linkedin.com/in/ujjwal-prajapati-34b44b285/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="LinkedIn Profile"
+                    className="w-11 h-11 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:border-[var(--border-hover)] flex items-center justify-center transition-colors"
+                  >
+                    <Linkedin className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                  <a
+                    href="https://leetcode.com/u/TheUjjwal/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="LeetCode Profile"
+                    className="w-11 h-11 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:border-[var(--border-hover)] flex items-center justify-center transition-colors"
+                  >
+                    <Code className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                </div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
 
-        {/* 3-Column Swiss Contact Info Ledger */}
+        {/* 3-Column Swiss Contact Info Ledger (using H3 to preserve H2->H3 heading hierarchy) */}
         <div className="grid grid-cols-1 md:grid-cols-3 border-b border-[var(--border-subtle)]">
           <div className="py-6 md:pr-6 md:border-r border-b md:border-b-0 border-[var(--border-subtle)] flex items-start gap-3">
-            <MapPin className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+            <MapPin className="w-4 h-4 text-[var(--accent-text)] mt-1 shrink-0" aria-hidden="true" />
             <div>
-              <h4 className="font-mono text-[10px] text-[var(--text-muted)] uppercase tracking-[0.16em] mb-1">
+              <h3 className="font-mono text-xs text-[var(--text-muted)] uppercase tracking-[0.12em] mb-1">
                 Location
-              </h4>
+              </h3>
               <p className="font-body text-sm text-[var(--text-highlight)] font-medium">
                 Bhubaneswar, India
               </p>
-              <p className="font-mono text-[11px] text-[var(--text-secondary)] mt-0.5">
+              <p className="font-mono text-xs text-[var(--text-secondary)] mt-0.5">
                 Xavier University, Bhubaneswar
               </p>
             </div>
           </div>
 
           <div className="py-6 md:px-6 md:border-r border-b md:border-b-0 border-[var(--border-subtle)] flex items-start gap-3">
-            <Mail className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+            <Mail className="w-4 h-4 text-[var(--accent-text)] mt-1 shrink-0" aria-hidden="true" />
             <div>
-              <h4 className="font-mono text-[10px] text-[var(--text-muted)] uppercase tracking-[0.16em] mb-1">
+              <h3 className="font-mono text-xs text-[var(--text-muted)] uppercase tracking-[0.12em] mb-1">
                 Direct Contact
-              </h4>
+              </h3>
               <a
                 href="mailto:prajapatiu0802@gmail.com"
-                className="font-mono text-sm text-[var(--text-highlight)] hover:text-[var(--accent-primary)] transition-colors"
+                className="inline-flex items-center min-h-[36px] font-mono text-sm text-[var(--text-highlight)] hover:text-[var(--accent-text)] transition-colors"
               >
                 prajapatiu0802@gmail.com
               </a>
@@ -291,16 +258,16 @@ export function Contact() {
           </div>
 
           <div className="py-6 md:pl-6 flex items-start gap-3">
-            <Briefcase className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+            <Briefcase className="w-4 h-4 text-[var(--accent-text)] mt-1 shrink-0" aria-hidden="true" />
             <div>
-              <h4 className="font-mono text-[10px] text-[var(--text-muted)] uppercase tracking-[0.16em] mb-1">
+              <h3 className="font-mono text-xs text-[var(--text-muted)] uppercase tracking-[0.12em] mb-1">
                 Status
-              </h4>
+              </h3>
               <p className="font-body text-sm text-[var(--text-highlight)] font-medium">
                 Open to SDE &amp; Frontend Roles
               </p>
-              <p className="font-mono text-[11px] text-[var(--accent-primary)] mt-0.5">
-                Full-Time &amp; Select Internships
+              <p className="font-mono text-xs text-[var(--accent-text)] mt-0.5">
+                Full-Time Roles &amp; Internships · Class of 2027
               </p>
             </div>
           </div>
@@ -308,23 +275,24 @@ export function Contact() {
 
         {/* Bottom Editorial Footer Bar */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <span className="font-mono text-xs tracking-[0.14em] uppercase font-semibold text-[var(--text-highlight)]">
+          <span className="font-mono text-xs tracking-[0.12em] uppercase font-semibold text-[var(--text-highlight)]">
             Ujjwal Prajapati
           </span>
 
-          <nav className="flex flex-wrap items-center justify-center gap-6">
+          <nav className="flex flex-wrap items-center justify-center gap-3 sm:gap-5" aria-label="Footer Navigation">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
-                className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors"
+                onClick={(e) => handleFooterAnchor(e, link.href)}
+                className="min-h-[40px] px-1.5 inline-flex items-center font-mono text-xs uppercase tracking-[0.1em] text-[var(--text-secondary)] hover:text-[var(--accent-text)] transition-colors"
               >
                 {link.name}
               </a>
             ))}
           </nav>
 
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+          <span className="text-xs font-mono text-[var(--text-muted)]">
             © 2026 Ujjwal Prajapati.
           </span>
         </div>

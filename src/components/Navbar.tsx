@@ -32,50 +32,42 @@ const Navbar = () => {
     const reduce = prefersReducedMotion();
 
     const scope = createScope({ root: header }).add(() => {
-      const styles = getComputedStyle(document.documentElement);
-      const accentHex = styles.getPropertyValue('--accent-primary').trim() || '#243AD8';
-      const inkHex = styles.getPropertyValue('--text-highlight').trim() || '#141513';
+      if (!reduce) {
+        const brandSplit = splitText('.nav-brand-text', {
+          chars: { wrap: 'clip' },
+        });
 
-      const brandSplit = splitText('.nav-brand-text', {
-        chars: { wrap: 'clip' },
-      });
+        const introTl = createTimeline({
+          defaults: { ease: 'out(3)' },
+        });
 
-      const introTl = createTimeline({
-        defaults: { ease: 'out(3)' },
-      });
-
-      introTl
-        .add(createDrawable('.nav-asterisk-line', 0, 0), {
-          draw: ['0 0', '0 1'],
-          duration: reduce ? 220 : 380,
-          delay: stagger(reduce ? 30 : 75),
-        })
-        .add(
-          brandSplit.chars,
-          {
-            color: [accentHex, inkHex],
-            opacity: [0.25, 1],
-            duration: reduce ? 220 : 420,
-            delay: stagger(reduce ? 10 : 22),
-            onComplete: () => {
-              brandSplit.chars.forEach((c: HTMLElement) => {
-                c.style.color = '';
-              });
+        introTl
+          .add(createDrawable('.nav-asterisk-line', 0, 0), {
+            draw: ['0 0', '0 1'],
+            duration: 360,
+            delay: stagger(65),
+          })
+          .add(
+            brandSplit.chars,
+            {
+              opacity: [0.4, 1],
+              duration: 320,
+              delay: stagger(18),
             },
-          },
-          '-=260'
-        );
+            '-=220'
+          );
 
-      animate(el, {
-        rotate: reduce ? [0, 180] : [0, 720],
-        ease: 'linear',
-        autoplay: onScroll({
-          target: 'main',
-          enter: 'top top',
-          leave: 'bottom bottom',
-          sync: 0.2,
-        }),
-      });
+        animate(el, {
+          rotate: [0, 360],
+          ease: 'linear',
+          autoplay: onScroll({
+            target: 'main',
+            enter: 'top top',
+            leave: 'bottom bottom',
+            sync: 0.2,
+          }),
+        });
+      }
     });
 
     return () => {
@@ -87,7 +79,6 @@ const Navbar = () => {
     setIsScrolled(latest > 24);
   });
 
-  // Viewport-relative scroll spy so nested #about / #skills sections highlight accurately
   useEffect(() => {
     const sections = ['home', 'projects', 'about', 'skills', 'experience', 'contact'];
     const handleScroll = () => {
@@ -109,7 +100,6 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Lock background scroll & close on Escape / desktop resize while mobile menu is open
   useEffect(() => {
     const lenis = (window as LenisWindow).__lenis;
     const setScrollLock = (locked: boolean) => {
@@ -153,26 +143,25 @@ const Navbar = () => {
     <>
       <header
         ref={headerRef}
-        className={`fixed top-0 left-0 w-full z-[var(--z-nav)] border-b border-[var(--border-subtle)] transition-all duration-300 ${
+        className={`fixed top-0 left-0 w-full z-[var(--z-nav)] border-b border-[var(--border-subtle)] transition-all duration-200 ${
           isMobileMenuOpen
-            ? 'h-[64px] bg-[var(--bg-primary)]'
+            ? 'h-[68px] bg-[var(--bg-primary)]'
             : isScrolled
-              ? 'h-[62px] backdrop-blur-md bg-[var(--nav-bg)]'
+              ? 'h-[64px] backdrop-blur-md bg-[var(--nav-bg)]'
               : 'h-[68px] bg-[var(--bg-primary)]'
         }`}
       >
-        <div className="w-full h-full px-5 sm:px-8 lg:px-10 flex items-center justify-between gap-4">
+        <div className="max-w-[1360px] mx-auto w-full h-full px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-4">
           {/* Brand Mark */}
           <a
             href="#home"
             onClick={(e) => scrollToTarget(e, '#home')}
-            data-cursor-label="Top"
-            className="group relative flex items-center gap-2.5 cursor-pointer active:scale-[0.98] transition-transform py-1 shrink-0"
+            className="group relative flex items-center gap-2.5 cursor-pointer py-2 shrink-0 min-h-[44px]"
           >
             <svg
               ref={asteriskRef}
               viewBox="0 0 24 24"
-              className="w-4 h-4 text-[var(--accent-primary)] will-change-transform shrink-0"
+              className="w-4 h-4 text-[var(--accent-text)] will-change-transform shrink-0"
               fill="none"
               stroke="currentColor"
               strokeWidth="2.4"
@@ -183,14 +172,14 @@ const Navbar = () => {
               <line className="nav-asterisk-line" x1="3.34" y1="7" x2="20.66" y2="17" />
               <line className="nav-asterisk-line" x1="20.66" y1="7" x2="3.34" y2="17" />
             </svg>
-            <span className="nav-brand-text font-mono text-xs tracking-[0.16em] font-semibold text-[var(--text-highlight)] uppercase whitespace-nowrap block">
+            <span className="nav-brand-text font-mono text-xs tracking-[0.14em] font-semibold text-[var(--text-highlight)] uppercase whitespace-nowrap block">
               Ujjwal Prajapati
             </span>
           </a>
 
-          {/* Center Pill Navigation (matches screenshot style) */}
+          {/* Center Navigation */}
           <nav
-            className="hidden lg:flex items-center gap-1 bg-[var(--bg-secondary)]/85 px-1.5 py-1.5 rounded-full border border-[var(--border-subtle)]"
+            className="hidden lg:flex items-center gap-1 bg-[var(--bg-secondary)] px-1.5 py-1 rounded-full border border-[var(--border-subtle)]"
             aria-label="Primary Navigation"
           >
             {navLinks.map((link) => {
@@ -201,11 +190,10 @@ const Navbar = () => {
                   key={link.name}
                   href={link.href}
                   onClick={(e) => scrollToTarget(e, link.href)}
-                  data-cursor-label={link.name}
-                  className={`relative px-3 xl:px-4 py-1.5 rounded-full text-[11px] font-mono tracking-[0.12em] xl:tracking-[0.14em] uppercase transition-colors duration-200 whitespace-nowrap ${
+                  className={`relative px-3.5 py-1.5 min-h-[36px] flex items-center rounded-full text-xs font-mono tracking-[0.1em] uppercase transition-colors duration-200 whitespace-nowrap ${
                     isActive
                       ? 'text-[var(--text-highlight)] font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-highlight)] font-normal'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-highlight)] font-normal'
                   }`}
                 >
                   {isActive && (
@@ -222,13 +210,12 @@ const Navbar = () => {
           </nav>
 
           {/* Right Controls: Resume & ThemeToggle */}
-          <div className="hidden lg:flex items-center gap-3 shrink-0">
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             <a
               href="/resume.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              data-cursor-label="Resume"
-              className="text-[11px] font-mono tracking-[0.14em] uppercase py-2 px-4 border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:text-[var(--text-highlight)] transition-colors rounded-full"
+              className="min-h-[40px] inline-flex items-center text-xs font-mono tracking-[0.1em] uppercase px-4 border border-[var(--border-subtle)] hover:border-[var(--border-hover)] bg-[var(--bg-card)] text-[var(--text-highlight)] transition-colors rounded-full"
             >
               Resume ↗
             </a>
@@ -236,18 +223,18 @@ const Navbar = () => {
           </div>
 
           {/* Mobile Controls */}
-          <div className="lg:hidden flex items-center gap-2.5">
+          <div className="lg:hidden flex items-center gap-2">
             <ThemeToggle />
             <button
               type="button"
               aria-label={isMobileMenuOpen ? 'Close Navigation Menu' : 'Open Navigation Menu'}
               aria-expanded={isMobileMenuOpen}
-              className="min-w-[42px] min-h-[42px] flex items-center justify-center p-2 text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-[2px] bg-[var(--bg-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+              className="w-11 h-11 flex items-center justify-center text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-[6px] bg-[var(--bg-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-text)]"
               onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             >
-              <div className="flex flex-col gap-1 w-5">
+              <div className="flex flex-col gap-1.5 w-5">
                 <motion.div
-                  animate={isMobileMenuOpen ? { rotate: 45, y: 5 } : { rotate: 0, y: 0 }}
+                  animate={isMobileMenuOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
                   className="w-5 h-[1.5px] bg-[var(--text-primary)] origin-center"
                 />
                 <motion.div
@@ -255,7 +242,7 @@ const Navbar = () => {
                   className="w-5 h-[1.5px] bg-[var(--text-primary)]"
                 />
                 <motion.div
-                  animate={isMobileMenuOpen ? { rotate: -45, y: -5 } : { rotate: 0, y: 0 }}
+                  animate={isMobileMenuOpen ? { rotate: -45, y: -6 } : { rotate: 0, y: 0 }}
                   className="w-5 h-[1.5px] bg-[var(--text-primary)] origin-center"
                 />
               </div>
@@ -264,7 +251,7 @@ const Navbar = () => {
         </div>
       </header>
 
-      {/* Mobile Menu Overlay — rendered outside <header> so backdrop-blur never traps fixed positioning */}
+      {/* Mobile Menu Overlay */}
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
@@ -272,9 +259,9 @@ const Navbar = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
-            className="lg:hidden fixed inset-0 pt-[84px] pb-8 px-6 bg-[var(--bg-primary)] z-[99] flex flex-col justify-between overflow-y-auto"
+            className="lg:hidden fixed inset-0 pt-[88px] pb-8 px-6 bg-[var(--bg-primary)] z-[99] flex flex-col justify-between overflow-y-auto"
           >
-            <nav className="flex flex-col gap-3 mt-2" aria-label="Mobile Navigation">
+            <nav className="flex flex-col gap-2 mt-2" aria-label="Mobile Navigation">
               {navLinks.map((link) => {
                 const isActive = activeSection === link.href.slice(1);
                 return (
@@ -282,15 +269,15 @@ const Navbar = () => {
                     key={link.name}
                     href={link.href}
                     onClick={(e) => scrollToTarget(e, link.href)}
-                    className={`font-display font-[700] text-2xl transition-colors border-b border-[var(--border-subtle)] pb-3 flex items-center justify-between ${
+                    className={`font-display font-[700] text-2xl transition-colors border-b border-[var(--border-subtle)] py-3 flex items-center justify-between min-h-[48px] ${
                       isActive
-                        ? 'text-[var(--accent-primary)]'
-                        : 'text-[var(--text-highlight)] hover:text-[var(--accent-primary)]'
+                        ? 'text-[var(--accent-text)]'
+                        : 'text-[var(--text-highlight)] hover:text-[var(--accent-text)]'
                     }`}
                   >
                     <span>{link.name}</span>
-                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                      {isActive ? 'Active' : '↓'}
+                    <span className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                      {isActive ? 'Active' : 'Jump ↓'}
                     </span>
                   </a>
                 );
@@ -303,14 +290,20 @@ const Navbar = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="block text-center w-full font-mono text-xs uppercase tracking-[0.14em] font-semibold py-3.5 bg-[var(--accent-primary)] text-[var(--accent-contrast-text)] rounded-full shadow-sm"
+                className="flex items-center justify-center w-full min-h-[48px] font-mono text-xs uppercase tracking-[0.12em] font-semibold bg-[var(--accent-primary)] hover:bg-[var(--accent-secondary)] text-[var(--accent-contrast-text)] rounded-full transition-colors"
               >
                 Download Resume ↗
               </a>
               <div className="flex justify-center gap-6 font-mono text-xs text-[var(--text-secondary)]">
-                <a href="https://github.com/darknight08zz" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-                <a href="https://leetcode.com/u/TheUjjwal/" target="_blank" rel="noopener noreferrer">LeetCode ↗</a>
-                <a href="https://www.linkedin.com/in/ujjwal-prajapati-34b44b285/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+                <a href="https://github.com/darknight08zz" target="_blank" rel="noopener noreferrer" className="py-2 px-1">
+                  GitHub ↗
+                </a>
+                <a href="https://leetcode.com/u/TheUjjwal/" target="_blank" rel="noopener noreferrer" className="py-2 px-1">
+                  LeetCode ↗
+                </a>
+                <a href="https://www.linkedin.com/in/ujjwal-prajapati-34b44b285/" target="_blank" rel="noopener noreferrer" className="py-2 px-1">
+                  LinkedIn ↗
+                </a>
               </div>
             </div>
           </motion.div>
