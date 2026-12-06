@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowRight, Github, Linkedin, Code, Mail, Check, MapPin, Briefcase, Loader2, AlertCircle } from 'lucide-react';
+import { Github, Linkedin, Code, Mail, Check, MapPin, Briefcase, Loader2, AlertCircle } from 'lucide-react';
 import { scrollToHash } from '@/lib/lenis';
+import { DitherActionButton, DitherWave } from '@/components/ui/dithering-scroll-animated-hero';
 
 export function Contact() {
   const [email, setEmail] = useState('');
@@ -67,13 +68,18 @@ export function Contact() {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(250px,28%)_minmax(0,1fr)] gap-10 lg:gap-14 pb-16 border-b border-[var(--border-subtle)]">
           {/* LEFT RAIL */}
           <div className="flex flex-col justify-between gap-6">
-            <span className="font-mono text-xs text-[var(--accent-text)] tracking-[0.12em] uppercase font-semibold">
-              Contact
-            </span>
+            <DitherWave className="dh-wave--card shadow-[var(--card-shadow)]">
+              <div className="flex flex-col justify-between gap-8 w-full">
+                <span className="inline-flex w-fit items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 font-mono text-[11px] tracking-[0.1em] uppercase text-white font-semibold backdrop-blur-sm">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
+                  Contact
+                </span>
 
-            <p className="font-serif italic text-2xl sm:text-3xl text-[var(--text-secondary)] leading-snug">
-              Open for new <span className="text-[var(--text-highlight)]">opportunities.</span>
-            </p>
+                <p className="font-serif italic text-2xl sm:text-3xl text-white/90 leading-snug drop-shadow-[0_2px_10px_rgba(0,0,0,0.35)]">
+                  Open for new <span className="text-white font-normal">opportunities.</span>
+                </p>
+              </div>
+            </DitherWave>
           </div>
 
           {/* RIGHT STAGE: Headline, Accessible Contact Form & Social Channels */}
@@ -126,11 +132,12 @@ export function Contact() {
                     </div>
                   </div>
 
-                  <button
+                  <DitherActionButton
                     type="submit"
                     disabled={status === 'loading'}
                     data-cursor-label="Send"
-                    className="min-h-[44px] px-6 rounded-[6px] bg-[var(--accent-primary)] hover:bg-[var(--accent-secondary)] text-[var(--accent-contrast-text)] font-mono text-xs uppercase tracking-[0.1em] font-semibold inline-flex items-center justify-center gap-2 shrink-0 transition-colors disabled:opacity-70"
+                    arrow={status === 'idle'}
+                    className="font-mono text-xs uppercase tracking-[0.1em] font-semibold px-6 shrink-0"
                   >
                     {status === 'loading' ? (
                       <>
@@ -143,12 +150,9 @@ export function Contact() {
                         <span>Sent</span>
                       </>
                     ) : (
-                      <>
-                        <span>Send</span>
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </>
+                      <span>Send</span>
                     )}
-                  </button>
+                  </DitherActionButton>
                 </div>
 
                 <div>

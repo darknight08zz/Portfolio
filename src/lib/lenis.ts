@@ -1,6 +1,12 @@
 'use client';
 import Lenis from '@studio-freight/lenis';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect } from 'react';
+
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 type LenisWindow = Window & { __lenis?: Lenis };
 
@@ -40,6 +46,7 @@ export function useLenis() {
     });
 
     (window as LenisWindow).__lenis = lenis;
+    lenis.on('scroll', ScrollTrigger.update);
 
     function raf(time: number) {
       lenis.raf(time);
@@ -49,6 +56,7 @@ export function useLenis() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      lenis.off('scroll', ScrollTrigger.update);
       delete (window as LenisWindow).__lenis;
       lenis.destroy();
     };

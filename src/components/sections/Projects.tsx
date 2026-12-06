@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowUpRight, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { projects } from '@/data/projects';
 import CircularCarousel, { CircularCarouselItem } from '@/components/ui/CircularCarousel';
 import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
+import { DitherButton } from '@/components/ui/dithering-scroll-animated-hero';
 
 const PROJECT_TAGLINES: Record<string, string> = {
   crowdshield: 'Edge AI crowd crisis & stampede detection',
@@ -53,7 +53,7 @@ export function Projects() {
         </div>
 
         {/* Interactive 3D Circular Carousel Stage */}
-        <div className="rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/45 overflow-hidden">
+        <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/45 shadow-[var(--card-shadow)] overflow-hidden">
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/80">
             <span className="font-mono text-xs uppercase tracking-[0.1em] text-[var(--text-muted)]">
               Drag or Arrow Keys to Rotate
@@ -127,28 +127,27 @@ export function Projects() {
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {activeCarouselProject.links.github && (
-                <a
+                <DitherButton
                   href={activeCarouselProject.links.github}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-cursor-label="GitHub"
-                  className={buttonVariants({ variant: 'default', size: 'default' })}
                 >
                   <span>Source</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </a>
+                </DitherButton>
               )}
               {activeCarouselProject.links.live && (
-                <a
+                <DitherButton
+                  quiet
+                  arrow={false}
                   href={activeCarouselProject.links.live}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-cursor-label="Live"
-                  className={buttonVariants({ variant: 'secondary', size: 'default' })}
                 >
                   <span>Live Demo</span>
-                  <ExternalLink className="w-4 h-4" />
-                </a>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                </DitherButton>
               )}
             </div>
           </div>
