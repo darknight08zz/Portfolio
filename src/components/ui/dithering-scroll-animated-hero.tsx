@@ -574,16 +574,40 @@ export function CinematicHero({
           end: 'bottom bottom',
           scrub: mobileAtInit ? true : 0.15,
           invalidateOnRefresh: !mobileAtInit,
+          onLeaveBack: () => {
+            gsap.set('.hero-text-wrapper', { autoAlpha: 1, scale: 1 });
+            gsap.set('.bg-grid-theme', { autoAlpha: 0.6, scale: 1 });
+            gsap.set('.cta-wrapper', { autoAlpha: 0, scale: 0.92 });
+          },
+          onScrubComplete: (self) => {
+            if (self.progress <= 0.001) {
+              gsap.set('.hero-text-wrapper', { autoAlpha: 1, scale: 1 });
+              gsap.set('.bg-grid-theme', { autoAlpha: 0.6, scale: 1 });
+              gsap.set('.cta-wrapper', { autoAlpha: 0, scale: 0.92 });
+            }
+          },
         },
       });
 
       scrollTl
-        .to(
-          ['.hero-text-wrapper', '.bg-grid-theme'],
-          { scale: 1.06, opacity: 0, ease: 'power2.inOut', duration: 1.4 },
+        .fromTo(
+          '.hero-text-wrapper',
+          { autoAlpha: 1, scale: 1 },
+          { scale: 1.06, autoAlpha: 0, ease: 'power2.inOut', duration: 1.4 },
           0
         )
-        .to('.main-card', { y: 0, ease: 'power3.inOut', duration: 1.4 }, 0)
+        .fromTo(
+          '.bg-grid-theme',
+          { autoAlpha: 0.6, scale: 1 },
+          { scale: 1.06, autoAlpha: 0, ease: 'power2.inOut', duration: 1.4 },
+          0
+        )
+        .fromTo(
+          '.main-card',
+          { y: () => window.innerHeight + 180 },
+          { y: 0, ease: 'power3.inOut', duration: 1.4 },
+          0
+        )
         .to({}, { duration: 0.35 })
         .to(
           '.main-card',
@@ -592,8 +616,9 @@ export function CinematicHero({
         );
 
       if (hasCardCover) {
-        scrollTl.to(
+        scrollTl.fromTo(
           '.card-cover-overlay',
+          { autoAlpha: 1, scale: 1 },
           { autoAlpha: 0, scale: 1.04, ease: 'power2.inOut', duration: 0.9 },
           'expand'
         );
@@ -612,9 +637,15 @@ export function CinematicHero({
           { y: 0, autoAlpha: 1, scale: 1, stagger: 0.12, ease: 'back.out(1.2)', duration: 1.2 },
           '-=1.2'
         )
-        .to('.progress-ring', { strokeDashoffset: 12, duration: 1.6, ease: 'power3.inOut' }, '-=1.0')
-        .to(
+        .fromTo(
+          '.progress-ring',
+          { strokeDashoffset: 120 },
+          { strokeDashoffset: 12, duration: 1.6, ease: 'power3.inOut' },
+          '-=1.0'
+        )
+        .fromTo(
           '.counter-val',
+          { innerHTML: 0 },
           { innerHTML: metricValue, snap: { innerHTML: 1 }, duration: 1.6, ease: 'expo.out' },
           '-=1.6'
         )
@@ -637,9 +668,6 @@ export function CinematicHero({
           '<'
         )
         .to({}, { duration: 1.6 })
-        .set('.hero-text-wrapper', { autoAlpha: 0 })
-        .set('.cta-wrapper', { autoAlpha: 1 })
-        .to({}, { duration: 0.9 })
         .to(
           ['.mockup-scroll-wrapper', '.card-left-text', '.card-right-text'],
           {
@@ -680,9 +708,10 @@ export function CinematicHero({
         );
       }
 
-      scrollTl.to(
+      scrollTl.fromTo(
         '.cta-wrapper',
-        { scale: 1, ease: 'expo.inOut', duration: 1.3 },
+        { autoAlpha: 0, scale: 0.92 },
+        { autoAlpha: 1, scale: 1, ease: 'expo.inOut', duration: 1.3 },
         'pullback'
       );
 
@@ -701,7 +730,12 @@ export function CinematicHero({
       cancelAnimationFrame(rafId);
       ctx.revert();
     };
-  }, [metricValue, scrollContainerRef, scrollDistancePx, cardCoverImage, cardCoverContent, cardAspectRatio, dockCardAtEnd, disableTagline1Intro, isMobileViewport]);
+  }, [metricValue, scrollContainerRef, scrollDistancePx, cardCoverImage, cardCoverContent, cardAspectRatio, dockCardAtEnd, disableTagline1Intro]);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(id);
+  }, [isMobileViewport]);
 
   const effectiveScrollDistance =
     typeof window !== 'undefined' && prefersReducedMotion()
