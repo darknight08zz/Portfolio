@@ -193,7 +193,9 @@ export function AmbientBackground() {
     };
 
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('scroll', scheduleDraw, { passive: true });
+    if (fine) {
+      window.addEventListener('scroll', scheduleDraw, { passive: true });
+    }
     if (fine && !reduce) {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
       document.documentElement.addEventListener('pointerleave', onPointerLeave);
@@ -203,7 +205,9 @@ export function AmbientBackground() {
       if (raf) cancelAnimationFrame(raf);
       observer.disconnect();
       window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', scheduleDraw);
+      if (fine) {
+        window.removeEventListener('scroll', scheduleDraw);
+      }
       if (fine && !reduce) {
         window.removeEventListener('pointermove', onPointerMove);
         document.documentElement.removeEventListener('pointerleave', onPointerLeave);

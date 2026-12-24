@@ -9,6 +9,7 @@ import { hasFinePointer, prefersReducedMotion, scrollToHash } from '@/lib/lenis'
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
 const DH_WAVE_PATH =
@@ -73,7 +74,7 @@ export function DitherWave({
             height="180%"
             colorInterpolationFilters="sRGB"
           >
-            <feGaussianBlur in="SourceAlpha" stdDeviation="30" result="blur" />
+            <feGaussianBlur in="SourceAlpha" stdDeviation="20" result="blur" />
             <feTurbulence
               type="fractalNoise"
               baseFrequency="0.21"
@@ -102,7 +103,7 @@ export function DitherWave({
             </feComponentTransfer>
           </filter>
           <filter id={softId} x="-10%" y="-20%" width="120%" height="160%">
-            <feGaussianBlur stdDeviation="22" />
+            <feGaussianBlur stdDeviation="14" />
           </filter>
           <mask id={gridId} maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="660">
             <rect width="1280" height="660" fill={`url(#${dotsId})`} />
@@ -384,6 +385,15 @@ export function CinematicHero({
   const scrollerRef = useRef<HTMLElement | Window | null>(null);
   const requestRef = useRef<number>(0);
 
+  const [isMobileViewport, setIsMobileViewport] = React.useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobileViewport(window.innerWidth < 768);
+    check();
+    window.addEventListener('resize', check, { passive: true });
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
   // 1. Desktop Mouse Interaction Logic (spotlight + subtle 3D phone tilt)
   useEffect(() => {
     if (!hasFinePointer() || prefersReducedMotion()) return;
@@ -433,10 +443,12 @@ export function CinematicHero({
 
     const reduce = prefersReducedMotion();
     const hasCardCover = Boolean(cardCoverImage || cardCoverContent);
+    const mobileAtInit = window.innerWidth < 768;
+    const stableVh = window.innerHeight;
 
     const getCollapsedCardMetrics = () => {
       const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vh = mobileAtInit ? stableVh : window.innerHeight;
       const mobile = vw < 768;
       if (!cardAspectRatio) {
         return {
@@ -459,7 +471,7 @@ export function CinematicHero({
 
     const getDockedCardMetrics = () => {
       const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vh = mobileAtInit ? stableVh : window.innerHeight;
       const mobile = vw < 768;
       const baseRatio = cardAspectRatio ?? 1200 / 630;
       const ratio = mobile ? Math.min(baseRatio, 1.45) : baseRatio;
@@ -560,8 +572,8 @@ export function CinematicHero({
           ...(scroller ? { scroller } : {}),
           start: 'top top',
           end: 'bottom bottom',
-          scrub: 0.15,
-          invalidateOnRefresh: true,
+          scrub: mobileAtInit ? true : 0.15,
+          invalidateOnRefresh: !mobileAtInit,
         },
       });
 
@@ -689,10 +701,14 @@ export function CinematicHero({
       cancelAnimationFrame(rafId);
       ctx.revert();
     };
-  }, [metricValue, scrollContainerRef, scrollDistancePx, cardCoverImage, cardCoverContent, cardAspectRatio, dockCardAtEnd, disableTagline1Intro]);
+  }, [metricValue, scrollContainerRef, scrollDistancePx, cardCoverImage, cardCoverContent, cardAspectRatio, dockCardAtEnd, disableTagline1Intro, isMobileViewport]);
 
   const effectiveScrollDistance =
-    typeof window !== 'undefined' && prefersReducedMotion() ? 0 : scrollDistancePx;
+    typeof window !== 'undefined' && prefersReducedMotion()
+      ? 0
+      : isMobileViewport
+      ? Math.round(scrollDistancePx * 0.62)
+      : scrollDistancePx;
 
   return (
     <div
@@ -894,7 +910,7 @@ export function CinematicHero({
           <div
             ref={mainCardRef}
             className={cn(
-              'main-card premium-depth-card relative overflow-hidden gsap-reveal flex items-center justify-center pointer-events-auto',
+              'main-card premium-depth-card relative overflow-hidden gsap-reveal flex items-center justify-center pointer-events-auto [contain:layout_style]',
               !cardAspectRatio &&
                 'w-[92vw] md:w-[85vw] h-[92vh] md:h-[85vh] rounded-[32px] md:rounded-[40px]'
             )}

@@ -44,7 +44,7 @@ export function Projects() {
               Engineering high-impact systems from zero to production.
             </h2>
             <p className="font-body text-sm sm:text-base text-[var(--text-secondary)] max-w-[60ch]">
-              Drag or use arrow keys to orbit through featured builds, edge vision pipelines, and full-stack platforms.
+              Explore featured builds, edge vision pipelines, and full-stack platforms.
             </p>
           </div>
           <span className="font-mono text-xs tracking-[0.1em] uppercase text-[var(--text-muted)] shrink-0">
@@ -54,16 +54,13 @@ export function Projects() {
 
         {/* Interactive 3D Circular Carousel Stage */}
         <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/45 shadow-[var(--card-shadow)] overflow-hidden">
-          <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/80">
-            <span className="font-mono text-xs uppercase tracking-[0.1em] text-[var(--text-muted)]">
-              Drag or Arrow Keys to Rotate
-            </span>
+          <div className="flex items-center justify-end px-4 sm:px-6 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-secondary)]/80">
             <span className="font-mono text-xs tabular-nums text-[var(--text-highlight)] font-medium">
               {String(activeCarouselIndex + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
             </span>
           </div>
 
-          <div className="w-full h-[320px] sm:h-[380px] md:h-[420px] relative">
+          <div className="w-full h-[320px] sm:h-[380px] md:h-[420px] relative [contain:layout_style]">
             <CircularCarousel
               items={CAROUSEL_ITEMS}
               preset="cylinder"

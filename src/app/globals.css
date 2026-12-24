@@ -607,6 +607,17 @@
   height: 10px;
 }
 
+@media (max-width: 767px), (pointer: coarse) {
+  .dh-wave-tide {
+    animation: none;
+  }
+  .floating-ui-badge,
+  .profile-card__body {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dh-wave-tide {
     animation: none;

@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
 type LenisWindow = Window & { __lenis?: Lenis };
