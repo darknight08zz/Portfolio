@@ -50,7 +50,7 @@ export function DitherWave({
   return (
     <div className={cn('dh-wave', className)}>
       <svg
-        className="dh-wave-art"
+        className="dh-wave-art dh-wave-tide"
         viewBox="0 0 1280 760"
         preserveAspectRatio="xMidYMin slice"
         fill="none"
@@ -137,20 +137,18 @@ export function DitherWave({
         <rect className="dh-wave-top" width="1280" height="200" />
         <g transform="translate(0 100)">
           <rect
-            className="dh-wave-foam dh-wave-tide dh-wave-tide--slow"
+            className="dh-wave-foam"
             width="1280"
             height="660"
             mask={`url(#${foamMaskId})`}
           />
           <rect
-            className="dh-wave-tide"
             width="1280"
             height="660"
             fill={`url(#${seaId})`}
             mask={`url(#${seaMaskId})`}
           />
           <path
-            className="dh-wave-tide"
             filter={`url(#${softId})`}
             fill={`url(#${seaId})`}
             d={DH_SOLID_PATH}
@@ -529,7 +527,7 @@ export function CinematicHero({
         ],
         { autoAlpha: 0 }
       );
-      gsap.set('.cta-wrapper', { autoAlpha: 0, scale: 0.86, filter: 'blur(24px)' });
+      gsap.set('.cta-wrapper', { autoAlpha: 0, scale: 0.92 });
 
       const introTl = gsap.timeline({ delay: disableTagline1Intro ? 0.35 : 0.15 });
       if (!disableTagline1Intro) {
@@ -562,7 +560,7 @@ export function CinematicHero({
           ...(scroller ? { scroller } : {}),
           start: 'top top',
           end: 'bottom bottom',
-          scrub: 0.85,
+          scrub: 0.15,
           invalidateOnRefresh: true,
         },
       });
@@ -570,10 +568,10 @@ export function CinematicHero({
       scrollTl
         .to(
           ['.hero-text-wrapper', '.bg-grid-theme'],
-          { scale: 1.12, filter: 'blur(18px)', opacity: 0.12, ease: 'power2.inOut', duration: 1.6 },
+          { scale: 1.06, opacity: 0, ease: 'power2.inOut', duration: 1.4 },
           0
         )
-        .to('.main-card', { y: 0, ease: 'power3.inOut', duration: 1.6 }, 0)
+        .to('.main-card', { y: 0, ease: 'power3.inOut', duration: 1.4 }, 0)
         .to({}, { duration: 0.35 })
         .to(
           '.main-card',
@@ -672,7 +670,7 @@ export function CinematicHero({
 
       scrollTl.to(
         '.cta-wrapper',
-        { scale: 1, filter: 'blur(0px)', ease: 'expo.inOut', duration: 1.4 },
+        { scale: 1, ease: 'expo.inOut', duration: 1.3 },
         'pullback'
       );
 
@@ -710,7 +708,6 @@ export function CinematicHero({
         className="sticky top-0 w-full h-screen overflow-hidden flex items-center justify-center bg-transparent text-[var(--text-primary)] font-body antialiased"
         style={{ perspective: '1500px' }}
       >
-        <div className="film-grain" aria-hidden="true" />
         <div
           className="bg-grid-theme absolute inset-0 z-0 pointer-events-none opacity-60"
           aria-hidden="true"

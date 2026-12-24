@@ -55,13 +55,13 @@ function DitherIntroCover() {
           </p>
 
           <div className="mt-2.5 sm:mt-5 flex flex-wrap items-center gap-1 sm:gap-2 font-mono text-[9px] sm:text-[11px] text-white/95">
-            <span className="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-white/15 border border-white/25 backdrop-blur-sm">
+            <span className="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-white/15 border border-white/25">
               900+ LeetCode
             </span>
-            <span className="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-white/15 border border-white/25 backdrop-blur-sm">
+            <span className="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-white/15 border border-white/25">
               9.16 CGPA
             </span>
-            <span className="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-white/15 border border-white/25 backdrop-blur-sm">
+            <span className="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-white/15 border border-white/25">
               XIM &apos;27
             </span>
           </div>
@@ -431,7 +431,7 @@ export function Hero() {
           href: '#contact',
           ariaLabel: 'Jump to contact section',
         }}
-        scrollDistancePx={3600}
+        scrollDistancePx={2200}
       />
     </section>
   );

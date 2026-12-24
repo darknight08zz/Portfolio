@@ -254,15 +254,12 @@
   background: linear-gradient(
     180deg,
     var(--text-highlight) 0%,
-    color-mix(in srgb, var(--text-highlight) 52%, transparent) 100%
+    color-mix(in srgb, var(--text-highlight) 58%, transparent) 100%
   );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   transform: translateZ(0);
-  filter:
-    drop-shadow(0px 10px 20px color-mix(in srgb, var(--text-highlight) 12%, transparent))
-    drop-shadow(0px 2px 4px color-mix(in srgb, var(--text-highlight) 8%, transparent));
 }
 
 .text-card-silver-matte {
@@ -271,9 +268,6 @@
   -webkit-text-fill-color: transparent;
   background-clip: text;
   transform: translateZ(0);
-  filter:
-    drop-shadow(0px 12px 24px rgba(0, 0, 0, 0.8))
-    drop-shadow(0px 4px 8px rgba(0, 0, 0, 0.6));
 }
 
 .premium-depth-card {
@@ -339,19 +333,18 @@
 }
 
 .floating-ui-badge {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: linear-gradient(135deg, rgba(20, 28, 52, 0.88) 0%, rgba(12, 17, 34, 0.84) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
   isolation: isolate;
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.12),
-    0 25px 50px -12px rgba(0, 0, 0, 0.78),
-    inset 0 1px 1px rgba(255, 255, 255, 0.2),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.5);
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 18px 36px -12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 1px rgba(255, 255, 255, 0.18);
 }
 
 .btn-modern-light,
@@ -409,10 +402,11 @@
 
 .dh-wave-art {
   position: absolute;
-  inset: 0 0 auto;
+  inset: -24px 0 auto;
   width: 100%;
-  height: max(760px, 60vw);
+  height: calc(max(760px, 60vw) + 24px);
   pointer-events: none;
+  transform: translateZ(0);
 }
 
 .dh-wave-content {
@@ -489,8 +483,8 @@
 }
 
 @keyframes dh-wave-tide {
-  from { transform: translate3d(0, -6px, 0); }
-  to { transform: translate3d(0, 22px, 0); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 18px, 0); }
 }
 
 .dh-wave-tide {

@@ -33,6 +33,9 @@ export function AmbientBackground() {
 
     let w = 0;
     let h = 0;
+    let dpr = 1;
+    const gridCanvas = document.createElement('canvas');
+    const gridCtx = gridCanvas.getContext('2d');
     const pointer = { targetX: -999, targetY: -999, x: -999, y: -999, active: false };
     const GRID = 48;
     const SPOTLIGHT_R = 210;
@@ -40,19 +43,36 @@ export function AmbientBackground() {
     let raf = 0;
     let lastTime = performance.now();
 
-    const drawGridLines = (x0: number, y0: number, x1: number, y1: number) => {
+    const drawGridLines = (
+      targetCtx: CanvasRenderingContext2D,
+      x0: number,
+      y0: number,
+      x1: number,
+      y1: number
+    ) => {
       const startX = Math.floor(x0 / GRID) * GRID;
       const startY = Math.floor(y0 / GRID) * GRID;
-      ctx.beginPath();
+      targetCtx.beginPath();
       for (let x = startX; x <= x1; x += GRID) {
-        ctx.moveTo(x + 0.5, y0);
-        ctx.lineTo(x + 0.5, y1);
+        targetCtx.moveTo(x + 0.5, y0);
+        targetCtx.lineTo(x + 0.5, y1);
       }
       for (let y = startY; y <= y1; y += GRID) {
-        ctx.moveTo(x0, y + 0.5);
-        ctx.lineTo(x1, y + 0.5);
+        targetCtx.moveTo(x0, y + 0.5);
+        targetCtx.lineTo(x1, y + 0.5);
       }
-      ctx.stroke();
+      targetCtx.stroke();
+    };
+
+    const rebuildGridCache = () => {
+      if (!gridCtx || w === 0 || h === 0) return;
+      gridCanvas.width = Math.floor(w * dpr);
+      gridCanvas.height = Math.floor(h * dpr);
+      gridCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gridCtx.clearRect(0, 0, w, h);
+      gridCtx.lineWidth = 1;
+      gridCtx.strokeStyle = rgba(ink, isDark ? 0.045 : 0.038);
+      drawGridLines(gridCtx, 0, 0, w, h);
     };
 
     const drawScene = (now: number) => {
@@ -72,9 +92,9 @@ export function AmbientBackground() {
 
       ctx.clearRect(0, 0, w, h);
 
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = rgba(ink, isDark ? 0.045 : 0.038);
-      drawGridLines(0, 0, w, h);
+      if (gridCanvas.width > 0) {
+        ctx.drawImage(gridCanvas, 0, 0, w, h);
+      }
 
       const scrollPhase = window.scrollY * 0.001;
       const step = Math.max(28, Math.floor(w / 36));
@@ -118,7 +138,7 @@ export function AmbientBackground() {
         gridGrad.addColorStop(1, rgba(accent, 0));
         ctx.strokeStyle = gridGrad;
         ctx.lineWidth = 1;
-        drawGridLines(px - SPOTLIGHT_R, py - SPOTLIGHT_R, px + SPOTLIGHT_R, py + SPOTLIGHT_R);
+        drawGridLines(ctx, px - SPOTLIGHT_R, py - SPOTLIGHT_R, px + SPOTLIGHT_R, py + SPOTLIGHT_R);
         ctx.restore();
       }
 
@@ -135,7 +155,7 @@ export function AmbientBackground() {
     };
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.floor(w * dpr);
@@ -143,12 +163,14 @@ export function AmbientBackground() {
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rebuildGridCache();
       scheduleDraw();
     };
     resize();
 
     const observer = new MutationObserver(() => {
       syncThemeColors();
+      rebuildGridCache();
       scheduleDraw();
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

@@ -81,7 +81,10 @@ const Navbar = () => {
 
   useEffect(() => {
     const sections = ['home', 'projects', 'about', 'skills', 'experience', 'contact'];
-    const handleScroll = () => {
+    let rafId = 0;
+
+    const updateActive = () => {
+      rafId = 0;
       const probeY = 180;
       let current = 'home';
       for (const id of sections) {
@@ -92,12 +95,21 @@ const Navbar = () => {
           current = id;
         }
       }
-      setActiveSection(current);
+      setActiveSection((prev) => (prev === current ? prev : current));
     };
 
-    handleScroll();
+    const handleScroll = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(updateActive);
+      }
+    };
+
+    updateActive();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, []);
 
   useEffect(() => {
