@@ -241,6 +241,7 @@ export interface CinematicHeroProps extends React.HTMLAttributes<HTMLDivElement>
   brandName?: string;
   brandClassName?: string;
   eyebrowText?: string;
+  eyebrowMeta?: React.ReactNode;
   tagline1?: React.ReactNode;
   disableTagline1Intro?: boolean;
   tagline2?: string;
@@ -329,6 +330,7 @@ export function CinematicHero({
   brandName = 'UJJWAL',
   brandClassName,
   eyebrowText,
+  eyebrowMeta,
   tagline1 = 'Ujjwal Prajapati.',
   disableTagline1Intro = false,
   tagline2 = 'Built to scale.',
@@ -765,15 +767,20 @@ export function CinematicHero({
 
         {/* BACKGROUND LAYER 1: Opening Hero Intro */}
         <div className="hero-text-wrapper absolute z-10 flex flex-col items-center justify-center text-center w-full max-w-5xl px-5 sm:px-8 pt-14 will-change-transform transform-style-3d">
-          {eyebrowText && (
-            <div className="hero-intro-meta gsap-reveal inline-flex items-center gap-2.5 px-3.5 py-1.5 mb-6 rounded-full bg-[var(--bg-card)]/90 border border-[var(--border-subtle)] shadow-sm">
-              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-60" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent-primary)]" />
-              </span>
-              <span className="font-mono text-[11px] sm:text-xs tracking-[0.08em] uppercase text-[var(--text-highlight)] font-semibold">
-                {eyebrowText}
-              </span>
+          {(eyebrowText || eyebrowMeta) && (
+            <div className="hero-intro-meta gsap-reveal flex flex-wrap items-center justify-center gap-2.5 mb-6 pointer-events-auto">
+              {eyebrowText && (
+                <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[var(--bg-card)]/90 border border-[var(--border-subtle)] shadow-sm">
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-60" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent-primary)]" />
+                  </span>
+                  <span className="font-mono text-[11px] sm:text-xs tracking-[0.08em] uppercase text-[var(--text-highlight)] font-semibold">
+                    {eyebrowText}
+                  </span>
+                </div>
+              )}
+              {eyebrowMeta}
             </div>
           )}
 

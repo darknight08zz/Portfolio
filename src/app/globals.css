@@ -2,13 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Default: Architectural Paper & Cool Stone Light Theme */
+/* Default: Dimmed Eye-Comfort Warm Stone Light Theme */
 :root,
 .light {
-  --bg-primary: #F4F3EF;
-  --bg-secondary: #EAE8E1;
-  --bg-card: #FFFFFF;
-  --bg-elevated: #E2DFD6;
+  --bg-primary: #EAE6DD;
+  --bg-secondary: #DFDAD0;
+  --bg-card: #F4F1EA;
+  --bg-elevated: #D5CFC3;
 
   --accent-primary: #1D35D4;
   --accent-secondary: #1427A8;
@@ -21,14 +21,14 @@
 
   --text-highlight: #111210;
   --text-primary: #1E1F1D;
-  --text-secondary: #4A4945;
-  --text-muted: #55534D;
+  --text-secondary: #484641;
+  --text-muted: #57544E;
 
-  --border-subtle: rgba(24, 25, 23, 0.12);
+  --border-subtle: rgba(24, 25, 23, 0.13);
   --border-hover: rgba(29, 53, 212, 0.42);
 
-  --nav-bg: rgba(244, 243, 239, 0.90);
-  --card-shadow: 0 6px 24px -6px rgba(17, 18, 16, 0.08);
+  --nav-bg: rgba(234, 230, 221, 0.90);
+  --card-shadow: 0 6px 24px -6px rgba(17, 18, 16, 0.09);
 
   --font-display: 'Bricolage Grotesque', sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;

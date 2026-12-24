@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'framer-motion';
 import { animate, createDrawable, createScope, createTimeline, onScroll, splitText, stagger } from 'animejs';
 import ThemeToggle from '@/components/ui/ThemeToggle';
+import AtmosphereToggle from '@/components/ui/AtmosphereToggle';
 import { prefersReducedMotion, scrollToHash } from '@/lib/lenis';
 
 const navLinks = [
@@ -184,8 +185,8 @@ const Navbar = () => {
               <line className="nav-asterisk-line" x1="3.34" y1="7" x2="20.66" y2="17" />
               <line className="nav-asterisk-line" x1="20.66" y1="7" x2="3.34" y2="17" />
             </svg>
-            <span className="nav-brand-text font-mono text-xs tracking-[0.14em] font-semibold text-[var(--text-highlight)] uppercase whitespace-nowrap block">
-              Ujjwal Prajapati
+            <span className="nav-brand-text font-mono text-[11px] sm:text-xs tracking-[0.1em] sm:tracking-[0.14em] font-semibold text-[var(--text-highlight)] uppercase whitespace-nowrap block">
+              Ujjwal<span className="hidden min-[430px]:inline"> Prajapati</span>
             </span>
           </a>
 
@@ -221,7 +222,7 @@ const Navbar = () => {
             })}
           </nav>
 
-          {/* Right Controls: Resume & ThemeToggle */}
+          {/* Right Controls: Resume, AtmosphereToggle & ThemeToggle */}
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             <a
               href="/resume.pdf"
@@ -231,11 +232,13 @@ const Navbar = () => {
             >
               Resume ↗
             </a>
+            <AtmosphereToggle />
             <ThemeToggle />
           </div>
 
           {/* Mobile Controls */}
-          <div className="lg:hidden flex items-center gap-2">
+          <div className="lg:hidden flex items-center gap-1.5 sm:gap-2">
+            <AtmosphereToggle />
             <ThemeToggle />
             <button
               type="button"

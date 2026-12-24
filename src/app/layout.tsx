@@ -41,8 +41,8 @@ export default function RootLayout({
       <body className="bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased">
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
-          storageKey="portfolio-theme-v2"
+          defaultTheme="dark"
+          storageKey="portfolio-theme-v3"
           enableSystem={false}
           disableTransitionOnChange={false}
         >

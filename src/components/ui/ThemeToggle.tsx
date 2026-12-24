@@ -26,7 +26,7 @@ export function ThemeToggle() {
     );
   }
 
-  const currentTheme = resolvedTheme || theme || "light";
+  const currentTheme = resolvedTheme || theme || "dark";
   const isDark = currentTheme === "dark";
   const newTheme = isDark ? "light" : "dark";
 
