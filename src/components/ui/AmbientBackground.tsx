@@ -172,10 +172,11 @@ function drawSnowDrift(
   const firstH = roundedEnds ? Math.min(heights[0], 3) : heights[0];
   ctx.lineTo(originX, baseY - firstH);
 
+  const segStep = width / Math.max(1, cols - 1);
   for (let i = 0; i < cols - 1; i++) {
-    const x0 = originX + i * BANK_STEP;
+    const x0 = originX + i * segStep;
     const y0 = baseY - (roundedEnds && i === 0 ? Math.min(heights[i], 4) : heights[i]);
-    const x1 = originX + (i + 1) * BANK_STEP;
+    const x1 = originX + (i + 1) * segStep;
     const h1 =
       roundedEnds && i + 1 === cols - 1 ? Math.min(heights[i + 1], 4) : heights[i + 1];
     const y1 = baseY - h1;
@@ -202,7 +203,7 @@ function drawSnowDrift(
   }
   ctx.fillStyle = grad;
 
-  if (!isDark) {
+  if (!isDark && (!roundedEnds || width >= 320)) {
     ctx.shadowColor = 'rgba(29, 53, 212, 0.2)';
     ctx.shadowBlur = 6;
     ctx.shadowOffsetY = 1;
@@ -337,7 +338,6 @@ export function AmbientBackground() {
 
     let raf = 0;
     let lastTime = performance.now();
-    let lastMobileDraw = 0;
 
     const frustumHalfW = (wz: number) => Math.max(w, 360) * 0.56 * (wz / FOV);
     const frustumHalfH = (wz: number) => Math.max(h, 480) * 0.56 * (wz / FOV);
@@ -430,14 +430,14 @@ export function AmbientBackground() {
       const count =
         effect === 'rain'
           ? isCompact
-            ? 56
+            ? 38
             : 130
           : effect === 'snow'
           ? isCompact
-            ? 100
+            ? 56
             : 260
           : isCompact
-          ? 28
+          ? 20
           : 60;
 
       particles = Array.from({ length: count }, () => spawnParticle(effect, true));
@@ -498,12 +498,6 @@ export function AmbientBackground() {
       raf = 0;
       const isCompact = w < 768 || !fine;
       const hasParticles = !reduce && activeEffect !== 'off' && particles.length > 0;
-
-      if (isCompact && hasParticles && now - lastMobileDraw < 32) {
-        raf = requestAnimationFrame(drawScene);
-        return;
-      }
-      lastMobileDraw = now;
       frameCounter++;
 
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -578,14 +572,15 @@ export function AmbientBackground() {
         bgCtx.stroke();
       }
 
-      // Measure visible snow ledges once per frame when snow is active
+      // Measure visible snow ledges on desktop only (mobile keeps stable base accumulation with zero scroll desync)
       const visibleLedges: { ledge: LedgeSurface; rect: DOMRect }[] = [];
-      if (hasParticles && activeEffect === 'snow') {
+      if (hasParticles && activeEffect === 'snow' && !isCompact) {
         for (let i = 0; i < ledges.length; i++) {
           const ledge = ledges[i];
           const rect = ledge.el.getBoundingClientRect();
           if (
             rect.width > 36 &&
+            rect.width < w * 0.96 &&
             rect.height > 12 &&
             rect.top > 36 &&
             rect.top < h + 16 &&
@@ -757,10 +752,10 @@ export function AmbientBackground() {
             }
           }
 
-          // Render snowdrifts on card ledges & bottom screen base
+          // Render snowdrifts on desktop card ledges & bottom screen base
           for (let l = 0; l < visibleLedges.length; l++) {
             const { ledge, rect } = visibleLedges[l];
-            const inset = Math.min(8, rect.width * 0.035);
+            const inset = Math.min(16, rect.width * 0.045);
             drawSnowDrift(
               fgCtx,
               ledge.heights,
@@ -989,9 +984,13 @@ export function AmbientBackground() {
     };
 
     const resize = () => {
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      const isUrlBarOnlyResize = w > 0 && nextW === w && nextW < 768 && Math.abs(nextH - h) < 130;
+
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      w = window.innerWidth;
-      h = window.innerHeight;
+      w = nextW;
+      h = nextH;
       for (const [c, cCtx] of [
         [bgCanvas, bgCtx],
         [fgCanvas, fgCtx],
@@ -1003,7 +1002,9 @@ export function AmbientBackground() {
         cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       rebuildGridCache();
-      seedParticles(activeEffect);
+      if (!isUrlBarOnlyResize) {
+        seedParticles(activeEffect);
+      }
       scheduleDraw();
     };
     resize();

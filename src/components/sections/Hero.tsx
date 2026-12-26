@@ -34,11 +34,8 @@ function DitherIntroCover() {
       <div className="relative z-10 w-full h-full grid grid-cols-[1.22fr_0.78fr] md:grid-cols-[1.08fr_0.92fr] items-center gap-3 sm:gap-6 px-4 py-4 sm:px-10 sm:py-9 lg:px-14">
         {/* Left: Personal Identity & Intro Copy */}
         <div className="flex flex-col justify-center text-left max-w-lg min-w-0">
-          <div className="inline-flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-4">
-            <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-white text-[#1D35D4] font-display font-black text-[10px] sm:text-xs flex items-center justify-center shadow-sm shrink-0">
-              UP
-            </span>
-            <span className="font-mono text-[10px] sm:text-xs tracking-[0.1em] sm:tracking-[0.12em] uppercase text-white/90 font-semibold truncate">
+          <div className="mb-2 sm:mb-4">
+            <span className="font-mono text-[10px] sm:text-xs tracking-[0.1em] sm:tracking-[0.12em] uppercase text-white/90 font-semibold truncate block">
               Ujjwal Prajapati
             </span>
           </div>
