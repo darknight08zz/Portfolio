@@ -338,7 +338,7 @@ export function Hero() {
         }
         centerContent={
           <div className="flex flex-col items-center gap-3.5">
-            <div className="phone-widget w-[265px] sm:w-[295px]">
+            <div data-snow-ledge="card" className="phone-widget w-[265px] sm:w-[295px]">
               <ProfileCard
                 className="!w-full"
                 avatarUrl="/Ujjwal_Profile_photo.jpeg"
@@ -361,7 +361,10 @@ export function Hero() {
               />
             </div>
 
-            <div className="phone-widget widget-depth w-[265px] sm:w-[295px] rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div
+              data-snow-ledge="button"
+              className="phone-widget widget-depth w-[265px] sm:w-[295px] rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3"
+            >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="relative w-10 h-10 shrink-0 flex items-center justify-center">
                   <svg className="w-10 h-10" viewBox="0 0 48 48" aria-hidden="true">
@@ -418,7 +421,6 @@ export function Hero() {
         ctaHeading="Engineering with craft & speed."
         ctaDescription="From interactive frontend architecture to full-stack AI pipelines—explore my shipped work or reach out for 2027 SDE roles."
         showDitherWave={true}
-        ctaButtonsVariant="dither"
         primaryCta={{
           sublabel: 'View',
           label: 'Projects',

@@ -67,7 +67,7 @@ export function Contact() {
       <div className="relative z-10 max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(250px,28%)_minmax(0,1fr)] gap-10 lg:gap-14 pb-16 border-b border-[var(--border-subtle)]">
           {/* LEFT RAIL */}
-          <div className="flex flex-col justify-between gap-6">
+          <div className="flex flex-col justify-between gap-6" data-snow-ledge="true">
             <DitherWave className="dh-wave--card shadow-[var(--card-shadow)]">
               <div className="flex flex-col justify-between gap-8 w-full">
                 <span className="inline-flex w-fit items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 font-mono text-[11px] tracking-[0.1em] uppercase text-white font-semibold backdrop-blur-sm">

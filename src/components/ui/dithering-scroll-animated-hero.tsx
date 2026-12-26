@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, Check, Code2, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { hasFinePointer, prefersReducedMotion, scrollToHash } from '@/lib/lenis';
 
@@ -179,6 +179,7 @@ export function DitherButton({
     <a
       className={cn('dh-dbutton', className)}
       data-quiet={quiet ? '' : undefined}
+      data-snow-ledge="button"
       href={href}
       onClick={(e) => handleHashNavigation(e, href, onClick)}
       {...props}
@@ -205,6 +206,7 @@ export function DitherActionButton({
     <button
       className={cn('dh-dbutton', className)}
       data-quiet={quiet ? '' : undefined}
+      data-snow-ledge="button"
       {...props}
     >
       {children}
@@ -215,12 +217,11 @@ export function DitherActionButton({
 
 export interface HeroCtaConfig {
   label: string;
-  sublabel: string;
+  sublabel?: string;
   href: string;
   target?: string;
   rel?: string;
   ariaLabel?: string;
-  icon?: React.ReactNode;
 }
 
 export interface HeroBadgeConfig {
@@ -229,19 +230,10 @@ export interface HeroBadgeConfig {
   subtitle: string;
 }
 
-export interface HeroPhoneFeatureConfig {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  tag?: string;
-  accent?: 'blue' | 'emerald' | 'indigo';
-}
-
 export interface CinematicHeroProps extends React.HTMLAttributes<HTMLDivElement> {
   brandName?: string;
   brandClassName?: string;
   eyebrowText?: string;
-  eyebrowMeta?: React.ReactNode;
   tagline1?: React.ReactNode;
   disableTagline1Intro?: boolean;
   tagline2?: string;
@@ -250,33 +242,14 @@ export interface CinematicHeroProps extends React.HTMLAttributes<HTMLDivElement>
   introSecondaryCta?: { label: string; href: string; target?: string };
   cardHeading?: string;
   cardDescription?: React.ReactNode;
-  cardCoverImage?: string;
   cardCoverContent?: React.ReactNode;
-  cardCoverAlt?: string;
-  cardCoverHref?: string;
-  cardCoverBadge?: string;
   cardAspectRatio?: number;
   dockCardAtEnd?: boolean;
   centerContent?: React.ReactNode;
   metricValue?: number;
-  metricSuffix?: string;
-  metricLabel?: string;
-  metricSublabel?: string;
   ctaHeading?: string;
   ctaDescription?: string;
   showDitherWave?: boolean;
-  ctaButtonsVariant?: 'modern' | 'dither';
-  phoneEyebrow?: string;
-  phoneTitle?: string;
-  phoneAvatar?: string;
-  phoneAvatarImage?: string;
-  phonePreviewImage?: string;
-  phonePreviewClassName?: string;
-  phonePreviewAlt?: string;
-  phonePreviewTag?: string;
-  phoneActionTitle?: string;
-  phoneActionSubtitle?: string;
-  phoneFeatures?: [HeroPhoneFeatureConfig, HeroPhoneFeatureConfig];
   badges?: [HeroBadgeConfig, HeroBadgeConfig];
   primaryCta?: HeroCtaConfig;
   secondaryCta?: HeroCtaConfig;
@@ -297,23 +270,6 @@ const DEFAULT_BADGES: [HeroBadgeConfig, HeroBadgeConfig] = [
   },
 ];
 
-const DEFAULT_PHONE_FEATURES: [HeroPhoneFeatureConfig, HeroPhoneFeatureConfig] = [
-  {
-    icon: <Code2 className="w-4 h-4 text-blue-400" aria-hidden="true" />,
-    title: 'Full-Stack & Edge AI',
-    subtitle: 'Next.js · FastAPI · TS',
-    tag: 'PROD',
-    accent: 'blue',
-  },
-  {
-    icon: <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />,
-    title: 'Verified Delivery',
-    subtitle: '299/299 automated tests',
-    tag: 'PASS',
-    accent: 'emerald',
-  },
-];
-
 function findScrollContainer(el: HTMLElement | null): HTMLElement | Window {
   let node = el?.parentElement ?? null;
   while (node && node !== document.body && node !== document.documentElement) {
@@ -330,10 +286,9 @@ export function CinematicHero({
   brandName = 'UJJWAL',
   brandClassName,
   eyebrowText,
-  eyebrowMeta,
   tagline1 = 'Ujjwal Prajapati.',
   disableTagline1Intro = false,
-  tagline2 = 'Built to scale.',
+  tagline2 = 'Software & Frontend Engineer.',
   introDescription,
   introPrimaryCta,
   introSecondaryCta,
@@ -345,38 +300,19 @@ export function CinematicHero({
       TypeScript, and edge AI pipelines.
     </>
   ),
-  cardCoverImage,
   cardCoverContent,
-  cardCoverAlt = 'Featured work preview',
-  cardCoverHref,
-  cardCoverBadge,
   cardAspectRatio,
   dockCardAtEnd = false,
   centerContent,
   metricValue = 900,
-  metricSuffix = '+',
-  metricLabel = 'Problems Solved',
-  metricSublabel = '9.16 CGPA · 800+ Day Streak',
   ctaHeading = "Let's build something useful.",
   ctaDescription = 'Open to full-time Software Engineering and Frontend roles for the Class of 2027.',
   showDitherWave = true,
-  ctaButtonsVariant = 'dither',
-  phoneEyebrow = 'Portfolio',
-  phoneTitle = 'Ujjwal Prajapati',
-  phoneAvatar = 'UP',
-  phoneAvatarImage,
-  phonePreviewImage,
-  phonePreviewClassName = 'object-cover object-top',
-  phonePreviewAlt = 'Preview',
-  phonePreviewTag = 'FEATURED',
-  phoneActionTitle = 'Explore Projects',
-  phoneActionSubtitle = 'Systems, AI & Frontend builds',
-  phoneFeatures = DEFAULT_PHONE_FEATURES,
   badges = DEFAULT_BADGES,
   primaryCta,
   secondaryCta,
   scrollContainerRef,
-  scrollDistancePx = 3800,
+  scrollDistancePx = 2200,
   className,
   ...props
 }: CinematicHeroProps) {
@@ -386,7 +322,6 @@ export function CinematicHero({
   const mockupRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLElement | Window | null>(null);
   const requestRef = useRef<number>(0);
-
   const [isMobileViewport, setIsMobileViewport] = React.useState(false);
 
   useEffect(() => {
@@ -396,7 +331,7 @@ export function CinematicHero({
     return () => window.removeEventListener('resize', check);
   }, []);
 
-  // 1. Desktop Mouse Interaction Logic (spotlight + subtle 3D phone tilt)
+  // Desktop Mouse Interaction Logic (spotlight + subtle 3D centerpiece tilt)
   useEffect(() => {
     if (!hasFinePointer() || prefersReducedMotion()) return;
 
@@ -437,14 +372,14 @@ export function CinematicHero({
     };
   }, [scrollContainerRef]);
 
-  // 2. Scroll-Choreographed GSAP Timeline
+  // Scroll-Choreographed GSAP Timeline
   useEffect(() => {
     const detectedScroller = scrollContainerRef?.current ?? findScrollContainer(trackRef.current);
     scrollerRef.current = detectedScroller;
     const scroller = detectedScroller instanceof Window ? undefined : detectedScroller;
 
     const reduce = prefersReducedMotion();
-    const hasCardCover = Boolean(cardCoverImage || cardCoverContent);
+    const hasCardCover = Boolean(cardCoverContent);
     const mobileAtInit = window.innerWidth < 768;
     const stableVh = window.innerHeight;
 
@@ -732,7 +667,7 @@ export function CinematicHero({
       cancelAnimationFrame(rafId);
       ctx.revert();
     };
-  }, [metricValue, scrollContainerRef, scrollDistancePx, cardCoverImage, cardCoverContent, cardAspectRatio, dockCardAtEnd, disableTagline1Intro]);
+  }, [metricValue, scrollContainerRef, scrollDistancePx, cardCoverContent, cardAspectRatio, dockCardAtEnd, disableTagline1Intro]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => ScrollTrigger.refresh());
@@ -767,20 +702,15 @@ export function CinematicHero({
 
         {/* BACKGROUND LAYER 1: Opening Hero Intro */}
         <div className="hero-text-wrapper absolute z-10 flex flex-col items-center justify-center text-center w-full max-w-5xl px-5 sm:px-8 pt-14 will-change-transform transform-style-3d">
-          {(eyebrowText || eyebrowMeta) && (
-            <div className="hero-intro-meta gsap-reveal flex flex-wrap items-center justify-center gap-2.5 mb-6 pointer-events-auto">
-              {eyebrowText && (
-                <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[var(--bg-card)]/90 border border-[var(--border-subtle)] shadow-sm">
-                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-60" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent-primary)]" />
-                  </span>
-                  <span className="font-mono text-[11px] sm:text-xs tracking-[0.08em] uppercase text-[var(--text-highlight)] font-semibold">
-                    {eyebrowText}
-                  </span>
-                </div>
-              )}
-              {eyebrowMeta}
+          {eyebrowText && (
+            <div className="hero-intro-meta gsap-reveal inline-flex items-center gap-2.5 px-3.5 py-1.5 mb-6 rounded-full bg-[var(--bg-card)]/90 border border-[var(--border-subtle)] shadow-sm">
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-60" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent-primary)]" />
+              </span>
+              <span className="font-mono text-[11px] sm:text-xs tracking-[0.08em] uppercase text-[var(--text-highlight)] font-semibold">
+                {eyebrowText}
+              </span>
             </div>
           )}
 
@@ -861,76 +791,31 @@ export function CinematicHero({
                 >
                   {ctaDescription}
                 </p>
-                {ctaButtonsVariant === 'dither' ? (
-                  <div className="dh-dbutton-row">
-                    <DitherButton
-                      href={primaryCta?.href ?? '#projects'}
-                      target={primaryCta?.target}
-                      rel={
-                        primaryCta?.rel ??
-                        (primaryCta?.target === '_blank' ? 'noopener noreferrer' : undefined)
-                      }
-                      aria-label={primaryCta?.ariaLabel ?? primaryCta?.label ?? 'Explore'}
-                    >
-                      {primaryCta?.label ?? 'Explore'}
-                    </DitherButton>
-                    <DitherButton
-                      quiet
-                      href={secondaryCta?.href ?? '#contact'}
-                      target={secondaryCta?.target}
-                      rel={
-                        secondaryCta?.rel ??
-                        (secondaryCta?.target === '_blank' ? 'noopener noreferrer' : undefined)
-                      }
-                      aria-label={secondaryCta?.ariaLabel ?? secondaryCta?.label ?? 'Learn more'}
-                    >
-                      {secondaryCta?.label ?? 'Learn more'}
-                    </DitherButton>
-                  </div>
-                ) : (
-                  <div className="flex flex-col sm:flex-row gap-5">
-                    <a
-                      href={primaryCta?.href ?? '#projects'}
-                      target={primaryCta?.target}
-                      rel={
-                        primaryCta?.rel ??
-                        (primaryCta?.target === '_blank' ? 'noopener noreferrer' : undefined)
-                      }
-                      onClick={(e) => handleHashNavigation(e, primaryCta?.href)}
-                      className="btn-modern-light flex items-center justify-center gap-3 px-7 py-3.5 rounded-[1rem] group"
-                    >
-                      {primaryCta?.icon}
-                      <div className="text-left">
-                        <div className="text-[10px] font-bold tracking-wider text-neutral-500 uppercase">
-                          {primaryCta?.sublabel ?? 'Explore'}
-                        </div>
-                        <div className="text-lg font-bold leading-none tracking-tight">
-                          {primaryCta?.label ?? 'Work'}
-                        </div>
-                      </div>
-                    </a>
-                    <a
-                      href={secondaryCta?.href ?? '#contact'}
-                      target={secondaryCta?.target}
-                      rel={
-                        secondaryCta?.rel ??
-                        (secondaryCta?.target === '_blank' ? 'noopener noreferrer' : undefined)
-                      }
-                      onClick={(e) => handleHashNavigation(e, secondaryCta?.href)}
-                      className="btn-modern-dark flex items-center justify-center gap-3 px-7 py-3.5 rounded-[1rem] group"
-                    >
-                      {secondaryCta?.icon}
-                      <div className="text-left">
-                        <div className="text-[10px] font-bold tracking-wider text-neutral-400 uppercase">
-                          {secondaryCta?.sublabel ?? 'Connect'}
-                        </div>
-                        <div className="text-lg font-bold leading-none tracking-tight">
-                          {secondaryCta?.label ?? 'Resume'}
-                        </div>
-                      </div>
-                    </a>
-                  </div>
-                )}
+                <div className="dh-dbutton-row">
+                  <DitherButton
+                    href={primaryCta?.href ?? '#projects'}
+                    target={primaryCta?.target}
+                    rel={
+                      primaryCta?.rel ??
+                      (primaryCta?.target === '_blank' ? 'noopener noreferrer' : undefined)
+                    }
+                    aria-label={primaryCta?.ariaLabel ?? primaryCta?.label ?? 'Explore'}
+                  >
+                    {primaryCta?.label ?? 'Explore'}
+                  </DitherButton>
+                  <DitherButton
+                    quiet
+                    href={secondaryCta?.href ?? '#contact'}
+                    target={secondaryCta?.target}
+                    rel={
+                      secondaryCta?.rel ??
+                      (secondaryCta?.target === '_blank' ? 'noopener noreferrer' : undefined)
+                    }
+                    aria-label={secondaryCta?.ariaLabel ?? secondaryCta?.label ?? 'Learn more'}
+                  >
+                    {secondaryCta?.label ?? 'Learn more'}
+                  </DitherButton>
+                </div>
               </>
             );
             return showDitherWave ? (
@@ -950,6 +835,7 @@ export function CinematicHero({
         >
           <div
             ref={mainCardRef}
+            data-snow-ledge="card"
             className={cn(
               'main-card premium-depth-card relative overflow-hidden gsap-reveal flex items-center justify-center pointer-events-auto [contain:layout_style]',
               !cardAspectRatio &&
@@ -957,46 +843,9 @@ export function CinematicHero({
             )}
           >
             <div className="card-sheen" aria-hidden="true" />
-            {(cardCoverContent || cardCoverImage) && (
+            {cardCoverContent && (
               <div className="card-cover-overlay absolute inset-0 z-30 bg-[#09122B] overflow-hidden ring-1 ring-white/15">
-                {cardCoverContent ? (
-                  cardCoverContent
-                ) : cardCoverHref ? (
-                  <a
-                    href={cardCoverHref}
-                    target={cardCoverHref.startsWith('#') ? undefined : '_blank'}
-                    rel={cardCoverHref.startsWith('#') ? undefined : 'noopener noreferrer'}
-                    onClick={(e) => handleHashNavigation(e, cardCoverHref)}
-                    aria-label={cardCoverAlt}
-                    className="block w-full h-full cursor-pointer relative group"
-                  >
-                    <img
-                      src={cardCoverImage}
-                      alt={cardCoverAlt}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-white/10" />
-                    {cardCoverBadge && (
-                      <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 flex items-center justify-between gap-3">
-                        <span className="px-3 py-1.5 rounded-md bg-black/65 backdrop-blur-md border border-white/15 font-mono text-[11px] uppercase tracking-[0.1em] text-white">
-                          {cardCoverBadge}
-                        </span>
-                        <span className="px-3 py-1.5 rounded-md bg-[var(--accent-primary)] text-white font-mono text-[11px] uppercase tracking-[0.08em]">
-                          View Build ↗
-                        </span>
-                      </div>
-                    )}
-                  </a>
-                ) : (
-                  <>
-                    <img
-                      src={cardCoverImage}
-                      alt={cardCoverAlt}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-white/10 pointer-events-none" />
-                  </>
-                )}
+                {cardCoverContent}
               </div>
             )}
 
@@ -1017,354 +866,26 @@ export function CinematicHero({
                 </h2>
               </div>
 
-              {/* 2. MIDDLE (Mobile) / CENTER (Desktop): CUSTOM STAGE OR IPHONE MOCKUP */}
+              {/* 2. MIDDLE (Mobile) / CENTER (Desktop): CUSTOM STAGE */}
               <div
                 className="mockup-scroll-wrapper order-2 lg:order-2 relative w-full h-[380px] lg:h-[600px] flex items-center justify-center z-10"
                 style={{ perspective: '1000px' }}
               >
-                <div
-                  className={cn(
-                    'relative w-full h-full flex items-center justify-center transform',
-                    centerContent ? 'scale-[0.75] sm:scale-90 lg:scale-100' : 'scale-[0.65] md:scale-85 lg:scale-100'
-                  )}
-                >
-                  {centerContent ? (
+                <div className="relative w-full h-full flex items-center justify-center transform scale-[0.75] sm:scale-90 lg:scale-100">
+                  {centerContent && (
                     <div
                       ref={mockupRef}
                       className="relative flex flex-col items-center gap-3 will-change-transform transform-style-3d"
                     >
                       {centerContent}
                     </div>
-                  ) : (
-                    <div
-                      ref={mockupRef}
-                      className="relative w-[280px] h-[580px] rounded-[3rem] iphone-bezel flex flex-col will-change-transform transform-style-3d"
-                    >
-                    <div
-                      className="absolute top-[120px] -left-[3px] w-[3px] h-[25px] hardware-btn rounded-l-md z-0"
-                      aria-hidden="true"
-                    />
-                    <div
-                      className="absolute top-[160px] -left-[3px] w-[3px] h-[45px] hardware-btn rounded-l-md z-0"
-                      aria-hidden="true"
-                    />
-                    <div
-                      className="absolute top-[220px] -left-[3px] w-[3px] h-[45px] hardware-btn rounded-l-md z-0"
-                      aria-hidden="true"
-                    />
-                    <div
-                      className="absolute top-[170px] -right-[3px] w-[3px] h-[70px] hardware-btn rounded-r-md z-0 scale-x-[-1]"
-                      aria-hidden="true"
-                    />
-
-                    <div className="absolute inset-[7px] bg-[#070b14] rounded-[2.5rem] overflow-hidden shadow-[inset_0_0_15px_rgba(0,0,0,1)] text-white z-10">
-                      <div
-                        className="absolute inset-0 screen-glare z-40 pointer-events-none"
-                        aria-hidden="true"
-                      />
-
-                      <div className="absolute top-[5px] left-1/2 -translate-x-1/2 w-[100px] h-[28px] bg-black rounded-full z-50 flex items-center justify-end px-3 shadow-[inset_0_-1px_2px_rgba(255,255,255,0.1)]">
-                        <div className="w-1.5 h-1.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)] animate-pulse" />
-                      </div>
-
-                      {showDitherWave ? (
-                        <>
-                          <DitherWave className="dh-wave--phone" />
-                          <div className="relative z-10 w-full h-full pt-11 px-3.5 pb-6 flex flex-col justify-between">
-                            <div>
-                              <div className="phone-widget flex items-center justify-between mb-2.5">
-                                <div className="flex items-center gap-1.5">
-                                  {phoneAvatarImage ? (
-                                    <img
-                                      src={phoneAvatarImage}
-                                      alt={phoneTitle}
-                                      className="w-5 h-5 rounded-full object-cover border border-white/30"
-                                    />
-                                  ) : (
-                                    <span className="w-4 h-4 rounded-[5px] bg-white/15 border border-white/25 flex items-center justify-center">
-                                      <span className="w-1.5 h-1.5 rounded-[2px] bg-white" />
-                                    </span>
-                                  )}
-                                  <span className="text-[11.5px] font-semibold tracking-tight text-white">
-                                    {phoneTitle}
-                                  </span>
-                                </div>
-                                <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[8px] font-semibold tracking-wider text-white backdrop-blur-md">
-                                  {phoneAvatar}
-                                </span>
-                              </div>
-
-                              <div className="phone-widget mb-2.5">
-                                <p className="text-[17px] leading-[1.08] font-semibold tracking-[-0.03em] text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.3)]">
-                                  {tagline1}
-                                  <br />
-                                  {tagline2}
-                                </p>
-                                <p className="text-[9px] text-blue-100/85 mt-1 leading-snug">
-                                  {metricSublabel}
-                                </p>
-                                <div className="flex items-center gap-1.5 mt-2.5">
-                                  <DitherButton
-                                    href={primaryCta?.href ?? '#projects'}
-                                    target={primaryCta?.target}
-                                    rel={
-                                      primaryCta?.rel ??
-                                      (primaryCta?.target === '_blank'
-                                        ? 'noopener noreferrer'
-                                        : undefined)
-                                    }
-                                    className="dh-dbutton--sm"
-                                  >
-                                    {primaryCta?.label ?? 'Projects'}
-                                  </DitherButton>
-                                  <DitherButton
-                                    quiet
-                                    arrow={false}
-                                    href={secondaryCta?.href ?? '/resume.pdf'}
-                                    target={secondaryCta?.target}
-                                    rel={
-                                      secondaryCta?.rel ??
-                                      (secondaryCta?.target === '_blank'
-                                        ? 'noopener noreferrer'
-                                        : undefined)
-                                    }
-                                    className="dh-dbutton--sm"
-                                  >
-                                    {secondaryCta?.label ?? 'Resume'}
-                                  </DitherButton>
-                                </div>
-                              </div>
-
-                              {phonePreviewImage && (
-                                <div className="phone-widget rounded-2xl overflow-hidden border border-white/[0.12] bg-[#0b101b] shadow-[0_18px_36px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.12)]">
-                                  <div className="h-4 px-2.5 flex items-center justify-between border-b border-white/[0.06] bg-white/[0.025]">
-                                    <div className="flex items-center gap-1">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
-                                      <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
-                                      <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
-                                    </div>
-                                    <span className="text-[7.5px] text-white/45 tracking-wide">
-                                      {phoneEyebrow}
-                                    </span>
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]" />
-                                  </div>
-                                  <img
-                                    src={phonePreviewImage}
-                                    alt={phonePreviewAlt}
-                                    className={cn('w-full aspect-[16/9]', phonePreviewClassName)}
-                                  />
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="space-y-2 pb-1">
-                              <div className="phone-widget rounded-xl border border-white/[0.09] bg-white/[0.035] px-2.5 py-2 flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <div className="relative w-10 h-10 shrink-0 flex items-center justify-center">
-                                    <svg className="w-10 h-10" viewBox="0 0 48 48" aria-hidden="true">
-                                      <circle
-                                        cx="24"
-                                        cy="24"
-                                        r="19"
-                                        fill="none"
-                                        stroke="rgba(255,255,255,0.08)"
-                                        strokeWidth="4.5"
-                                      />
-                                      <circle
-                                        className="progress-ring"
-                                        cx="24"
-                                        cy="24"
-                                        r="19"
-                                        fill="none"
-                                        stroke="var(--accent-primary, #3450E8)"
-                                        strokeWidth="4.5"
-                                      />
-                                    </svg>
-                                    <span className="counter-val absolute text-[9px] font-bold tracking-tight text-white">
-                                      0
-                                    </span>
-                                  </div>
-                                  <div className="min-w-0">
-                                    <p className="text-[10.5px] font-semibold text-white truncate leading-tight">
-                                      {metricValue}
-                                      {metricSuffix} {metricLabel}
-                                    </p>
-                                    <p className="text-[8.5px] text-blue-200/65 truncate mt-0.5">
-                                      {phonePreviewTag}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1 shrink-0">
-                                  {phoneFeatures.map((feat, idx) =>
-                                    feat.tag ? (
-                                      <span
-                                        key={idx}
-                                        className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10 text-[7.5px] font-semibold tracking-wider text-blue-200/90"
-                                      >
-                                        {feat.tag}
-                                      </span>
-                                    ) : null
-                                  )}
-                                </div>
-                              </div>
-
-                              <a
-                                href={primaryCta?.href ?? '#projects'}
-                                target={primaryCta?.target}
-                                rel={
-                                  primaryCta?.rel ??
-                                  (primaryCta?.target === '_blank' ? 'noopener noreferrer' : undefined)
-                                }
-                                onClick={(e) => handleHashNavigation(e, primaryCta?.href ?? '#projects')}
-                                className="phone-widget rounded-xl border border-white/[0.09] bg-gradient-to-b from-white/[0.055] to-white/[0.02] px-2.5 py-2 flex items-center justify-between gap-2 hover:border-blue-400/35 transition-colors"
-                              >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <div className="dh-phone-swatch w-7 h-7 rounded-lg border border-white/25 shrink-0 shadow-[0_4px_12px_rgba(37,99,255,0.4)]" />
-                                  <div className="min-w-0">
-                                    <p className="text-[10.5px] font-semibold text-white truncate leading-tight">
-                                      {phoneActionTitle}
-                                    </p>
-                                    <p className="text-[8.5px] text-neutral-400 truncate mt-0.5">
-                                      {phoneActionSubtitle}
-                                    </p>
-                                  </div>
-                                </div>
-                                <ArrowRight className="w-3.5 h-3.5 text-white/45 shrink-0" aria-hidden="true" />
-                              </a>
-                            </div>
-
-                            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[110px] h-[4px] bg-white/20 rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.5)]" />
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div
-                            className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(37,99,255,0.22),transparent_55%)] pointer-events-none"
-                            aria-hidden="true"
-                          />
-                          <div className="relative w-full h-full pt-11 px-4 pb-6 flex flex-col justify-between">
-                            <div>
-                              <div className="phone-widget flex justify-between items-center mb-3.5">
-                                <div className="flex flex-col">
-                                  <span className="text-[9px] text-blue-300/80 uppercase tracking-[0.18em] font-bold mb-0.5">
-                                    {phoneEyebrow}
-                                  </span>
-                                  <span className="text-base font-bold tracking-tight text-white drop-shadow-md">
-                                    {phoneTitle}
-                                  </span>
-                                </div>
-                                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500/25 to-indigo-500/10 text-white flex items-center justify-center font-bold text-[11px] border border-blue-400/30">
-                                  {phoneAvatar}
-                                </div>
-                              </div>
-
-                              {phonePreviewImage && (
-                                <div className="phone-widget widget-depth rounded-2xl overflow-hidden mb-3 relative">
-                                  <img
-                                    src={phonePreviewImage}
-                                    alt={phonePreviewAlt}
-                                    className={cn('w-full aspect-[16/9]', phonePreviewClassName)}
-                                  />
-                                  <div className="absolute inset-0 bg-gradient-to-t from-[#050914]/80 via-transparent to-transparent" />
-                                  <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between">
-                                    <span className="text-[10px] font-semibold tracking-tight text-white/95">
-                                      {phoneTitle}
-                                    </span>
-                                    <span className="px-1.5 py-0.5 rounded-full bg-blue-500/30 border border-blue-400/40 text-[8px] font-bold uppercase tracking-wider text-blue-100">
-                                      {phonePreviewTag}
-                                    </span>
-                                  </div>
-                                </div>
-                              )}
-
-                              <div className="phone-widget widget-depth rounded-2xl p-2.5 flex items-center gap-3 mb-2.5">
-                                <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
-                                  <svg className="w-12 h-12" viewBox="0 0 48 48" aria-hidden="true">
-                                    <circle
-                                      cx="24"
-                                      cy="24"
-                                      r="19"
-                                      fill="none"
-                                      stroke="rgba(255,255,255,0.06)"
-                                      strokeWidth="4.5"
-                                    />
-                                    <circle
-                                      className="progress-ring"
-                                      cx="24"
-                                      cy="24"
-                                      r="19"
-                                      fill="none"
-                                      stroke="var(--accent-primary, #3B82F6)"
-                                      strokeWidth="4.5"
-                                    />
-                                  </svg>
-                                  <span className="counter-val absolute text-xs font-extrabold tracking-tight text-white">
-                                    0
-                                  </span>
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                    <span className="text-[11px] font-bold text-white truncate">
-                                      {metricLabel}
-                                    </span>
-                                  </div>
-                                  <p className="text-[9px] text-blue-200/60 truncate mt-0.5">
-                                    {metricSublabel}
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="space-y-2 pb-1">
-                              {phoneFeatures.map((feat, idx) => {
-                                const accentClasses =
-                                  feat.accent === 'emerald'
-                                    ? 'from-emerald-500/25 to-emerald-600/5 border-emerald-400/25 text-emerald-300'
-                                    : feat.accent === 'indigo'
-                                    ? 'from-indigo-500/25 to-indigo-600/5 border-indigo-400/25 text-indigo-300'
-                                    : 'from-blue-500/25 to-blue-600/5 border-blue-400/25 text-blue-300';
-                                return (
-                                  <div
-                                    key={idx}
-                                    className="phone-widget widget-depth rounded-2xl p-2.5 flex items-center gap-2.5"
-                                  >
-                                    <div
-                                      className={cn(
-                                        'w-8 h-8 rounded-xl bg-gradient-to-br flex items-center justify-center border shadow-inner shrink-0',
-                                        accentClasses
-                                      )}
-                                    >
-                                      {feat.icon}
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="text-[11px] font-semibold text-white truncate leading-tight">
-                                        {feat.title}
-                                      </p>
-                                      <p className="text-[9px] text-neutral-400 truncate mt-0.5">
-                                        {feat.subtitle}
-                                      </p>
-                                    </div>
-                                    {feat.tag && (
-                                      <span className="px-1.5 py-0.5 rounded-md bg-white/5 border border-white/10 text-[8px] font-bold tracking-wider text-neutral-300 shrink-0">
-                                        {feat.tag}
-                                      </span>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-
-                            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[110px] h-[4px] bg-white/20 rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.5)]" />
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
                   )}
 
                   {/* Floating Glass Badges */}
-                  <div className="floating-badge absolute flex top-10 lg:top-14 left-[-12px] sm:left-[-70px] lg:left-[-135px] floating-ui-badge rounded-xl lg:rounded-2xl p-2.5 lg:p-3.5 items-center gap-3 z-30">
+                  <div
+                    data-snow-ledge="button"
+                    className="floating-badge absolute flex top-10 lg:top-14 left-[-12px] sm:left-[-70px] lg:left-[-135px] floating-ui-badge rounded-xl lg:rounded-2xl p-2.5 lg:p-3.5 items-center gap-3 z-30"
+                  >
                     <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-blue-400/25 via-blue-500/10 to-transparent flex items-center justify-center border border-blue-400/35 shrink-0">
                       {badges[0].icon}
                     </div>
@@ -1378,7 +899,10 @@ export function CinematicHero({
                     </div>
                   </div>
 
-                  <div className="floating-badge absolute flex bottom-10 lg:bottom-16 right-[-12px] sm:right-[-70px] lg:right-[-135px] floating-ui-badge rounded-xl lg:rounded-2xl p-2.5 lg:p-3.5 items-center gap-3 z-30">
+                  <div
+                    data-snow-ledge="button"
+                    className="floating-badge absolute flex bottom-10 lg:bottom-16 right-[-12px] sm:right-[-70px] lg:right-[-135px] floating-ui-badge rounded-xl lg:rounded-2xl p-2.5 lg:p-3.5 items-center gap-3 z-30"
+                  >
                     <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-indigo-400/25 via-purple-500/10 to-transparent flex items-center justify-center border border-indigo-400/35 shrink-0">
                       {badges[1].icon}
                     </div>
